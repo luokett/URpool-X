@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05060b">
+<title>URpool · 家宽节点控制台</title>
+<style>
+:root{
+  --bg:#05060b; --bg2:#080b14; --panel:#0b0f1c; --panel2:#10162a; --panel3:#151d35;
+  --line:#1d2a46; --line2:#2b3d63; --text:#e9f7ff; --muted:#7e93b6; --dim:#4f6284;
+  --cyan:#22f5ff; --magenta:#ff2bd6; --yellow:#ffe14d; --green:#4dff9a; --red:#ff4d6d; --orange:#ff9f43;
+  --shadow:4px 4px 0 #000; --glow:0 0 18px rgba(34,245,255,.22);
+  --font:"Courier New","Lucida Console",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+:root[data-theme="light"]{
+  --bg:#eef4ff; --bg2:#e3ecff; --panel:#ffffff; --panel2:#f2f6ff; --panel3:#e8f0ff;
+  --line:#9fb4d8; --line2:#6f8fc4; --text:#0b1730; --muted:#48618c; --dim:#7188ad;
+  --cyan:#007c99; --magenta:#b0008f; --yellow:#8a6500; --green:#007a45; --red:#b0002f; --orange:#a34b00;
+  --shadow:4px 4px 0 #9fb4d8; --glow:0 0 18px rgba(0,124,153,.16);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:
+    linear-gradient(rgba(34,245,255,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(34,245,255,.035) 1px,transparent 1px),
+    radial-gradient(circle at 15% 0%,rgba(255,43,214,.12),transparent 38%),
+    radial-gradient(circle at 90% 10%,rgba(34,245,255,.10),transparent 34%),
+    var(--bg);
+  background-size:32px 32px,32px 32px,auto,auto,auto;
+  color:var(--text);font-family:var(--font);font-size:14px;line-height:1.55;
+  -webkit-font-smoothing:none;text-rendering:geometricPrecision;
+}
+body::before{content:"";position:fixed;inset:0;z-index:9999;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;opacity:.55}
+body::after{content:"";position:fixed;inset:0;z-index:9998;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.42) 100%)}
+a{color:var(--cyan);text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+::selection{background:var(--magenta);color:#fff}
+.mono{font-family:var(--font);letter-spacing:.02em}
+.grow{flex:1;min-width:0}
+.hint{color:var(--muted);font-size:12px}
+.acts,.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* pixel chrome */
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.brand-mark{display:grid;place-items:center;width:34px;height:34px;background:var(--cyan);color:#001018;border:2px solid #000;box-shadow:3px 3px 0 var(--magenta);font-size:18px;line-height:1}
+.brand-text{font-size:17px;text-shadow:2px 2px 0 #000,0 0 12px rgba(34,245,255,.5)}
+.brand-sub{font-size:9px;color:var(--magenta);border:1px solid var(--magenta);padding:1px 4px;letter-spacing:.12em}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:2px solid var(--line);box-shadow:var(--shadow);padding:16px;position:relative}
+.card::before{content:"";position:absolute;left:-2px;top:-2px;width:10px;height:10px;border-left:2px solid var(--cyan);border-top:2px solid var(--cyan)}
+.card::after{content:"";position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-right:2px solid var(--magenta);border-bottom:2px solid var(--magenta)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 12px;background:var(--panel3);border:2px solid var(--line2);box-shadow:3px 3px 0 #000;color:var(--text);font-weight:700;letter-spacing:.03em;text-transform:uppercase;transition:transform .08s,box-shadow .08s,background .12s,color .12s}
+.btn:hover:not(:disabled){background:var(--cyan);color:#001018;border-color:var(--cyan);transform:translate(-1px,-1px);box-shadow:4px 4px 0 #000}
+.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn.pri{background:var(--cyan);color:#001018;border-color:var(--cyan)}
+.btn.pri:hover:not(:disabled){background:var(--yellow);border-color:var(--yellow)}
+.btn.dan{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{min-height:32px;padding:4px 9px;font-size:12px}
+.btn.full{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.4)}
+.btn.loading{position:relative;color:transparent!important}
+.btn.loading::after{content:"";position:absolute;width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;color:#001018}
+.btn.pri.loading::after{color:#001018}
+.iconbtn{display:inline-flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--line2);padding:5px 8px;color:var(--muted);font-size:12px}
+.iconbtn:hover{color:var(--cyan);border-color:var(--cyan)}
+.logout{display:inline-flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--line2);padding:5px 8px;color:var(--muted);font-size:12px}
+.logout:hover{color:var(--red);border-color:var(--red)}
+input,select,textarea{background:var(--bg2);border:2px solid var(--line);padding:8px 10px;color:var(--text);outline:none;min-height:38px;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(34,245,255,.16)}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--cyan) 50%),linear-gradient(135deg,var(--cyan) 50%,transparent 50%);background-position:calc(100% - 14px) 16px,calc(100% - 9px) 16px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:28px}
+label{display:block}
+.fld{display:grid;gap:6px;margin:12px 0}
+.fld>span{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.password{position:relative;display:flex}
+.password input{padding-right:42px}
+.password button{position:absolute;right:2px;top:2px;bottom:2px;width:36px;background:transparent;border:0;color:var(--muted);display:grid;place-items:center}
+.password button:hover{color:var(--cyan)}
+.sw{position:relative;display:inline-block;width:46px;height:24px;flex:0 0 auto}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;background:var(--bg2);border:2px solid var(--line2);transition:.15s}
+.sw i::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;background:var(--muted);transition:.15s}
+.sw input:checked+i{background:rgba(34,245,255,.16);border-color:var(--cyan)}
+.sw input:checked+i::after{transform:translateX(20px);background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.sw input:disabled+i{opacity:.5}
+
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:22px;position:relative;overflow:hidden}
+.login .mesh{position:absolute;inset:-20%;background:linear-gradient(rgba(34,245,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(34,245,255,.07) 1px,transparent 1px);background-size:44px 44px;transform:perspective(420px) rotateX(58deg) translateY(8%);mask-image:linear-gradient(transparent,#000 35%,#000 70%,transparent);animation:gridMove 12s linear infinite;pointer-events:none}
+.login .glass{width:min(430px,100%);padding:26px;background:linear-gradient(180deg,rgba(16,22,42,.96),rgba(8,11,20,.98));border:2px solid var(--cyan);box-shadow:8px 8px 0 #000,0 0 40px rgba(34,245,255,.18);position:relative;z-index:1}
+.login .glass::before{content:"";position:absolute;inset:6px;border:1px dashed rgba(255,43,214,.35);pointer-events:none}
+.login h1{font-size:22px;line-height:1.25;margin:18px 0 6px;letter-spacing:.06em;text-transform:uppercase;text-shadow:2px 2px 0 #000,0 0 16px rgba(34,245,255,.45)}
+.login p{color:var(--muted);margin:0 0 16px;font-size:12px}
+.login small{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:11px;margin-top:14px;line-height:1.5}
+.login-error{min-height:20px;color:var(--red);font-size:12px;margin:4px 0 8px;text-shadow:0 0 8px rgba(255,77,109,.4)}
+.login .brand{margin-bottom:4px}
+
+/* workspace */
+.workspace{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:14px;padding:18px 14px;background:linear-gradient(180deg,var(--panel2),var(--bg2));border-right:2px solid var(--line);z-index:20}
+.railLabel{font-size:10px;color:var(--dim);letter-spacing:.16em;text-transform:uppercase;padding:0 4px}
+#navigation{display:flex;flex-direction:column;gap:7px}
+#navigation button{display:flex;align-items:center;gap:9px;width:100%;padding:10px 11px;background:transparent;border:2px solid transparent;color:var(--muted);text-align:left;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+#navigation button:hover{color:var(--cyan);border-color:var(--line2);background:rgba(34,245,255,.05)}
+#navigation button[aria-current="page"]{color:#001018;background:var(--cyan);border-color:var(--cyan);box-shadow:3px 3px 0 #000}
+.navShort{display:none}
+.railFoot{margin-top:auto;display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);color:var(--muted);font-size:11px}
+.railFoot small{display:block;color:var(--dim);font-size:10px}
+.canvas{min-width:0;display:flex;flex-direction:column}
+.topline{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:12px;padding:12px 20px;background:rgba(5,6,11,.88);backdrop-filter:blur(8px);border-bottom:2px solid var(--line)}
+:root[data-theme="light"] .topline{background:rgba(238,244,255,.9)}
+.topline h1{margin:0;font-size:16px;letter-spacing:.08em;text-transform:uppercase;text-shadow:2px 2px 0 #000}
+:root[data-theme="light"] .topline h1{text-shadow:none}
+.sync{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;white-space:nowrap}
+.live{width:8px;height:8px;background:var(--green);box-shadow:0 0 8px var(--green);display:inline-block;animation:pulse 1.6s steps(2) infinite}
+.live.busy{background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+.live.err{background:var(--red);box-shadow:0 0 8px var(--red)}
+.identity{margin-left:auto;display:flex;align-items:center;gap:7px;min-width:0}
+.identity b{font-size:12px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.content{padding:18px 20px 42px;max-width:1500px;width:100%;margin:0 auto}
+#banner:empty{display:none}
+.banner{display:flex;align-items:center;gap:9px;padding:10px 12px;margin-bottom:12px;border:2px solid var(--line2);background:var(--panel2);font-size:12px}
+.banner.warn{border-color:var(--yellow);color:var(--yellow);background:rgba(255,225,77,.07)}
+.banner.err{border-color:var(--red);color:var(--red);background:rgba(255,77,109,.08)}
+.empty{text-align:center;padding:38px 18px;color:var(--muted)}
+.empty-glyph{font-size:34px;color:var(--cyan);text-shadow:0 0 16px rgba(34,245,255,.5);margin-bottom:8px}
+.empty h3{margin:0 0 6px;color:var(--text);font-size:16px;letter-spacing:.06em;text-transform:uppercase}
+.empty p{margin:0 0 14px;font-size:12px}
+
+/* overview */
+.hero-node{position:relative;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;padding:20px;border:2px solid var(--line2);background:linear-gradient(135deg,rgba(34,245,255,.08),var(--panel) 58%);box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+.hero-node::after{content:"";position:absolute;right:-70px;top:-90px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,43,214,.16),transparent 65%);pointer-events:none}
+.hero-node .hn-main{display:flex;align-items:center;gap:16px;min-width:0;flex:1 1 320px;position:relative;z-index:1}
+.hero-node .hn-title{font-size:24px;font-weight:900;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere;text-shadow:2px 2px 0 #000}
+:root[data-theme="light"] .hero-node .hn-title{text-shadow:none}
+.hero-node .hn-sub{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.hero-node .hn-metrics{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.hero-node .hn-metric{padding:5px 8px;background:var(--bg2);border:1px solid var(--line);font-size:11px;color:var(--muted)}
+.hero-node .hn-metric b{color:var(--text);font-size:12px;margin-left:4px}
+.hero-node .hn-actions{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpis>div{background:var(--panel);border:2px solid var(--line);box-shadow:3px 3px 0 #000;padding:12px}
+.kpis small{display:block;color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.kpis b{font-size:20px;line-height:1.1;color:var(--text)}
+.kpis b.g{color:var(--green);text-shadow:0 0 10px rgba(77,255,154,.35)}
+.kpis em{font-style:normal;color:var(--dim);font-size:11px;margin-left:3px}
+.baseline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:12px;border:1px dashed var(--line2);background:rgba(34,245,255,.03);font-size:12px}
+.baseline b{color:var(--yellow)}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.pills{display:inline-flex;flex-wrap:wrap;gap:5px}
+.pills button{background:var(--panel);border:2px solid var(--line);padding:6px 10px;color:var(--muted);font-size:12px;font-weight:700}
+.pills button:hover{color:var(--cyan);border-color:var(--cyan)}
+.pills button[aria-pressed="true"]{background:var(--cyan);color:#001018;border-color:var(--cyan);box-shadow:2px 2px 0 #000}
+.search{display:flex;align-items:center;gap:6px;background:var(--bg2);border:2px solid var(--line);padding:0 8px;min-width:190px;flex:1 1 190px}
+.search input{border:0;background:transparent;min-height:34px;padding:4px 0;box-shadow:none!important}
+.search svg{color:var(--muted);flex:0 0 auto}
+.toolbar select{width:auto;min-width:130px;min-height:36px;padding:4px 28px 4px 9px}
+.region{margin-bottom:18px}
+.region h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.region h2 em{font-style:normal;color:var(--cyan);border:1px solid var(--line2);padding:0 5px;font-size:11px}
+.region h2 span{flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.keyline{width:8px;height:8px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.keyline.ca{background:var(--magenta);box-shadow:0 0 8px var(--magenta)}
+.keyline.asia{background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+.keyline.other{background:var(--muted)}
+.nodegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.node{padding:13px}
+.node.compact{display:flex;flex-direction:column;gap:9px}
+.node.gold{border-color:var(--yellow);box-shadow:4px 4px 0 #000,0 0 18px rgba(255,225,77,.12)}
+.node.bad{border-color:var(--red)}
+.cardtop{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cardtop b{font-size:13px;overflow-wrap:anywhere}
+.badge{display:inline-flex;align-items:center;padding:1px 6px;border:1px solid var(--line2);font-size:10px;color:var(--muted);letter-spacing:.04em}
+.badge.ok{border-color:var(--green);color:var(--green)}
+.badge.warn{border-color:var(--yellow);color:var(--yellow)}
+.badge.bad{border-color:var(--red);color:var(--red)}
+.source{border:1px solid var(--magenta);color:var(--magenta);font-size:10px;padding:1px 5px}
+.status{display:inline-flex;align-items:center;gap:4px;font-size:11px;margin-left:auto;white-space:nowrap}
+.status i{width:7px;height:7px;background:currentColor;box-shadow:0 0 7px currentColor;display:inline-block}
+.status.g{color:var(--green)} .status.a{color:var(--yellow)} .status.r{color:var(--red)} .status.bl{color:var(--cyan);animation:pulse 1s steps(2) infinite}
+.lineIp{display:flex;align-items:center;gap:10px;min-width:0}
+.address{display:inline-flex;align-items:center;gap:5px;background:transparent;border:0;padding:0;color:var(--cyan);font-size:13px;font-weight:700;overflow-wrap:anywhere;text-align:left}
+.address:hover{color:var(--yellow)}
+.address:disabled{color:var(--dim);cursor:default}
+.city{font-size:11px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.ring{width:42px;height:42px;flex:0 0 auto;display:grid;place-items:center;border:2px solid var(--line2);background:var(--bg2);font-size:11px;font-weight:900;position:relative}
+.ring.good{border-color:var(--green);color:var(--green);box-shadow:0 0 12px rgba(77,255,154,.18)}
+.ring.mid{border-color:var(--yellow);color:var(--yellow)}
+.ring.bad{border-color:var(--red);color:var(--red)}
+.ring small{font-size:8px;color:var(--dim);display:block;line-height:1}
+.mini{flex:0 0 auto;opacity:.9}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.k{background:var(--bg2);border:1px solid var(--line);padding:6px 7px;min-width:0}
+.k small{display:block;font-size:9px;color:var(--dim);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k b{display:block;font-size:12px;margin-top:1px;overflow-wrap:anywhere}
+.k b.g{color:var(--green)} .k b.a{color:var(--yellow)}
+.prog{font-size:11px;color:var(--cyan);border:1px dashed var(--line2);padding:5px 7px;overflow-wrap:anywhere}
+.quick{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto}
+.quick button{background:transparent;border:1px solid var(--line2);color:var(--muted);font-size:11px;padding:4px 7px}
+.quick button:hover:not(:disabled){color:var(--cyan);border-color:var(--cyan)}
+.quick button:disabled{opacity:.35;cursor:not-allowed}
+.tableWrap{overflow:auto;border:2px solid var(--line);background:var(--panel);box-shadow:var(--shadow)}
+table{border-collapse:collapse;width:100%;min-width:1050px;font-size:12px}
+th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase;background:var(--panel2);position:sticky;top:0;z-index:1}
+tr:hover td{background:rgba(34,245,255,.04)}
+td small{display:block;color:var(--dim);font-size:10px}
+td button.mono{background:transparent;border:0;padding:0;color:var(--cyan)}
+td .quick{margin:0}
+
+/* pool */
+.pool{display:grid;gap:14px}
+.pool-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:18px;padding:20px;border:2px solid var(--line2);background:linear-gradient(135deg,rgba(255,43,214,.08),rgba(34,245,255,.05) 45%,var(--panel));box-shadow:var(--shadow);overflow:hidden}
+.pool-hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 18px,rgba(34,245,255,.03) 18px 19px);pointer-events:none}
+.pool-head{position:relative;z-index:1;min-width:0}
+.pool-title{font-size:22px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;text-shadow:2px 2px 0 #000,0 0 16px rgba(255,43,214,.35);margin:0 0 4px}
+:root[data-theme="light"] .pool-title{text-shadow:none}
+.pool-sub{color:var(--muted);font-size:12px;margin-bottom:10px;overflow-wrap:anywhere}
+.pool-bar{height:12px;border:2px solid var(--line2);background:var(--bg2);position:relative;overflow:hidden;margin:10px 0 12px}
+.pool-bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--cyan) 0 8px,var(--magenta) 8px 16px);box-shadow:0 0 12px rgba(34,245,255,.4);transition:width .4s steps(8)}
+.pool-stats{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.pool-stat{border:1px solid var(--line);background:var(--bg2);padding:5px 8px;font-size:11px;color:var(--muted)}
+.pool-stat b{color:var(--text);margin-left:4px}
+.pool-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pool-note{font-size:11px;color:var(--dim);margin-top:10px;line-height:1.6}
+.draw-stage{position:relative;width:170px;height:170px;margin:auto;display:grid;place-items:center;border:2px solid var(--line2);background:radial-gradient(circle,rgba(34,245,255,.12),transparent 62%),var(--bg2);overflow:hidden;box-shadow:inset 0 0 24px rgba(34,245,255,.08)}
+.draw-stage::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(34,245,255,.12) 0 1px,transparent 1px 4px);opacity:.5;pointer-events:none}
+.draw-orbit{position:absolute;width:124px;height:124px;border:2px dashed var(--magenta);border-radius:50%;animation:spin 8s linear infinite;opacity:.7}
+.draw-orbit::after{content:"";position:absolute;inset:14px;border:1px solid var(--cyan);border-radius:50%;border-style:dotted}
+.draw-card{position:absolute;width:44px;height:60px;border:2px solid var(--cyan);background:linear-gradient(135deg,var(--panel3),var(--panel));box-shadow:3px 3px 0 #000;opacity:.85}
+.draw-card.c1{transform:translate(-38px,-18px) rotate(-12deg)}
+.draw-card.c2{transform:translate(38px,-18px) rotate(12deg)}
+.draw-card.c3{transform:translate(0,30px) rotate(2deg)}
+.draw-core{position:relative;z-index:2;width:42px;height:42px;display:grid;place-items:center;background:var(--cyan);color:#001018;border:2px solid #000;box-shadow:3px 3px 0 var(--magenta);font-size:20px;font-weight:900}
+.draw-stage.active .draw-card{animation:pixelFlip 1.1s steps(6) infinite}
+.draw-stage.active .draw-card.c2{animation-delay:.18s}
+.draw-stage.active .draw-card.c3{animation-delay:.36s}
+.draw-stage.active .draw-orbit{animation-duration:2.2s;border-color:var(--yellow)}
+.draw-stage.active .draw-core{animation:corePulse .7s steps(2) infinite;background:var(--magenta);color:#fff}
+.draw-stage.activating .draw-core{animation:glitch .5s steps(2) infinite;background:var(--yellow)}
+.draw-stage.activating .draw-card{animation:pixelFlip .8s steps(4) infinite}
+.pool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.pool-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:13px;border:2px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));box-shadow:3px 3px 0 #000}
+.pool-card::before{content:"";position:absolute;left:-2px;top:-2px;width:8px;height:8px;border-left:2px solid var(--cyan);border-top:2px solid var(--cyan)}
+.pool-card.in-use{border-color:var(--green);box-shadow:3px 3px 0 #000,0 0 18px rgba(77,255,154,.18)}
+.pool-card.in-use::before{border-color:var(--green)}
+.pool-loc{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.pool-spd{font-size:28px;font-weight:900;line-height:1;color:var(--cyan);text-shadow:2px 2px 0 #000}
+:root[data-theme="light"] .pool-spd{text-shadow:none}
+.pool-spd span{font-size:11px;color:var(--muted);margin-left:4px;font-weight:400}
+.pool-meta{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.pool-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.pool-badge{font-size:10px;border:1px solid var(--line2);padding:2px 6px;color:var(--muted)}
+.pool-badge.ok{border-color:var(--green);color:var(--green)}
+.pool-empty{border:2px dashed var(--line2);padding:26px;text-align:center;color:var(--muted)}
+.pool-empty b{display:block;color:var(--text);margin-bottom:4px}
+.log{display:grid;gap:6px}
+.log-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start;padding:7px 9px;border:1px solid var(--line);background:var(--bg2);font-size:11px}
+.log-row time{color:var(--dim);white-space:nowrap}
+.log-row .log-main{min-width:0;overflow-wrap:anywhere}
+.log-row .log-main b{color:var(--text)}
+.log-row .log-main small{display:block;color:var(--muted);margin-top:2px}
+.log-res{font-size:10px;border:1px solid var(--line2);padding:1px 5px;white-space:nowrap}
+.log-res.ok{color:var(--green);border-color:var(--green)}
+.log-res.bad{color:var(--red);border-color:var(--red)}
+.log-res.warn{color:var(--yellow);border-color:var(--yellow)}
+.sectionbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sectionbar h2{margin:0;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.sectionbar select{width:auto;min-width:150px}
+.preferences{display:grid;gap:0}
+.preferences h2{margin:0 0 8px;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.line{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.line:last-child{border-bottom:0}
+.line>div{min-width:0}
+.line small{display:block;color:var(--muted);font-size:11px;margin-top:3px;line-height:1.5}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.formrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.check{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);padding:5px 0}
+.check input{width:auto;min-height:0}
+.qr{display:grid;place-items:center;padding:12px;background:#fff;border:2px solid var(--line2);min-height:150px}
+.qr canvas,.qr img{max-width:100%;height:auto;image-rendering:pixelated}
+.codebox{background:var(--bg2);border:1px solid var(--line);padding:8px 10px;font-size:11px;overflow-wrap:anywhere;color:var(--cyan)}
+.suburl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.suburl .codebox{flex:1 1 240px}
+.tag{display:inline-block;border:1px solid var(--line2);padding:1px 5px;font-size:10px;color:var(--muted);margin:2px 3px 2px 0}
+.tag.on{border-color:var(--green);color:var(--green)}
+.tag.off{border-color:var(--red);color:var(--red)}
+
+/* sheet / toast */
+.sheet{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(4px)}
+.sheet[hidden]{display:none}
+.panel{width:min(620px,100%);max-height:88vh;overflow:auto;background:linear-gradient(180deg,var(--panel2),var(--panel));border:2px solid var(--cyan);box-shadow:8px 8px 0 #000,0 0 40px rgba(34,245,255,.16);padding:18px}
+.panel h2{margin:0;font-size:16px;letter-spacing:.06em;text-transform:uppercase}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed var(--line2)}
+.sheet-close{background:transparent;border:1px solid var(--line2);color:var(--muted);padding:4px 8px}
+.sheet-close:hover{color:var(--red);border-color:var(--red)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:200;background:var(--panel3);border:2px solid var(--cyan);box-shadow:4px 4px 0 #000;padding:9px 14px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;max-width:min(90vw,520px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{border-color:var(--red);color:var(--red)}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.detail-grid .k{padding:8px}
+.hist{display:grid;gap:4px;margin-top:8px}
+.hist-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;font-size:11px;padding:4px 6px;border:1px solid var(--line);background:var(--bg2)}
+.hist-row time{color:var(--dim)}
+
+/* animations */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes gridMove{to{background-position:0 44px,44px 0}}
+@keyframes pixelFlip{
+  0%{transform:translate(-38px,-18px) rotate(-12deg) scale(1);filter:hue-rotate(0deg)}
+  25%{transform:translate(-38px,-18px) rotate(-12deg) scaleX(.1);filter:hue-rotate(90deg)}
+  50%{transform:translate(-38px,-18px) rotate(-12deg) scale(1);filter:hue-rotate(180deg)}
+  75%{transform:translate(-38px,-18px) rotate(-12deg) scaleX(.1);filter:hue-rotate(270deg)}
+  100%{transform:translate(-38px,-18px) rotate(-12deg) scale(1);filter:hue-rotate(360deg)}
+}
+@keyframes corePulse{50%{transform:scale(1.12);box-shadow:0 0 22px var(--magenta)}}
+@keyframes glitch{
+  0%,100%{transform:translate(0)}
+  20%{transform:translate(-2px,1px);filter:hue-rotate(60deg)}
+  40%{transform:translate(2px,-1px);filter:hue-rotate(180deg)}
+  60%{transform:translate(-1px,-2px);filter:hue-rotate(280deg)}
+  80%{transform:translate(1px,2px);filter:hue-rotate(340deg)}
+}
+.glitch{position:relative}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;overflow:hidden;pointer-events:none}
+.glitch::before{color:var(--magenta);transform:translate(2px,-1px);clip-path:inset(0 0 55% 0);opacity:.7;animation:glitch 2.4s steps(2) infinite}
+.glitch::after{color:var(--cyan);transform:translate(-2px,1px);clip-path:inset(55% 0 0 0);opacity:.7;animation:glitch 3.1s steps(2) infinite reverse}
+
+@media(max-width:1000px){
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pool-hero{grid-template-columns:minmax(0,1fr) 150px}
+  .draw-stage{width:140px;height:140px}
+}
+@media(max-width:760px){
+  .workspace{grid-template-columns:1fr;padding-bottom:66px}
+  aside{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;flex-direction:row;align-items:center;padding:6px 8px;border-right:0;border-top:2px solid var(--line2);background:rgba(8,11,20,.96);backdrop-filter:blur(8px)}
+  :root[data-theme="light"] aside{background:rgba(255,255,255,.96)}
+  aside .brand,aside .railLabel,aside .railFoot{display:none}
+  #navigation{flex-direction:row;width:100%;gap:5px}
+  #navigation button{flex:1;justify-content:center;padding:8px 4px;font-size:11px;gap:4px}
+  .navLong{display:none}.navShort{display:inline}
+  .topline{padding:9px 12px;gap:7px}
+  .topline h1{font-size:13px}
+  .identity b{display:none}
+  .iconbtn span,.logout span{display:none}
+  .content{padding:12px 12px 30px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero-node{padding:15px}
+  .hero-node .hn-title{font-size:20px}
+  .hero-node .hn-actions{width:100%}
+  .hero-node .hn-actions .btn{flex:1}
+  .nodegrid,.pool-grid{grid-template-columns:1fr}
+  .pool-hero{grid-template-columns:1fr;padding:15px}
+  .draw-stage{width:130px;height:130px;margin:0 auto}
+  .pool-title{font-size:18px}
+  .grid2,.formrow,.detail-grid{grid-template-columns:1fr}
+  .toolbar{align-items:stretch}
+  .toolbar .tools{width:100%}
+  .search{flex:1 1 100%}
+  .baseline{align-items:flex-start}
+  .line{align-items:flex-start}
+  .log-row{grid-template-columns:1fr;gap:3px}
+  .log-row time{font-size:10px}
+  .panel{padding:14px;max-height:92vh}
+  .toast{bottom:78px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="sheet" class="sheet" hidden><div class="panel"><div class="sheet-head"><h2 id="shT"></h2><button class="sheet-close" type="button" data-act="close-sheet" aria-label="关闭">✕</button></div><div id="shB"></div></div></div>
+<script src="qrcode.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I = {
+  eye:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  copy:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></svg>',
+  warn:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5m0 3v.5"/></svg>',
+  bolt:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>',
+  shuffle:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h4l10 10h4M3 17h4L17 7h4M17 3l4 4-4 4M17 13l4 4-4 4"/></svg>',
+  lock:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  sun:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>'
+};
+const paths = {
+  grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  table:'M3 4h18v16H3z M3 10h18 M3 15h18 M10 4v16',
+  users:'M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 4a4 4 0 0 1 0 7.5 M22 21v-2a5 5 0 0 0-3-4.6',
+  activity:'M2 12h5l3-8 4 16 3-8h5',
+  settings:'M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9 M6 4h4v4H6z M14 10h4v4h-4z M8 16h4v4H8z',
+  book:'M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14',
+  exit:'M10 4H4v16h6 M9 12h12m-5-5 5 5-5 5',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
+  plus:'M5 12h14m-7-7v14',
+  arrow:'M4 12h16m-6-6 6 6-6 6',
+  shield:'M12 2 3 6v6q1 7 9 10 8-3 9-10V6z M8 12l3 3 5-6'
+};
+function icon(name, size = 17) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="${paths[name] || paths.grid}"/></svg>`;
+}
+function brand() {
+  return `<div class="brand"><span class="brand-mark">◈</span><span class="brand-text">URpool</span><span class="brand-sub">URNode</span></div>`;
+}
+function loginView(message = '') {
+  return `<main class="login"><div class="mesh"></div><form id="login" method="post" class="glass">
+    ${brand()}
+    <h1 class="glitch" data-text="家宽节点控制台">家宽节点控制台</h1>
+    <p>双账号卡池 · 自动补池轮替 · Clash 托管订阅</p>
+    <label class="fld"><span>账号</span><input id="username" name="username" autocomplete="username" placeholder="管理员填 admin 或留空 · 朋友填用户名" autocapitalize="none" maxlength="40"></label>
+    <label class="fld"><span>口令</span><div class="password"><input id="password" name="password" autocomplete="current-password" type="password" required maxlength="256" placeholder="输入登录口令"><button type="button" data-act="eye" aria-label="显示或隐藏口令">${I.eye}</button></div></label>
+    <div class="login-error" id="loginError" role="alert">${esc(message)}</div>
+    <button class="btn pri full" type="submit">登录工作台 ${icon('arrow')}</button>
+    <small>${icon('shield', 15)} 独立授权会话 · 全自动巡检与热备 · 基于 URNode</small>
+  </form></main>`;
+}
+function mount() {
+  const path = location.pathname;
+  return path === '/urnode' || path.startsWith('/urnode/') ? '/urnode/' : '/';
+}
+const navAdmin = [['nodes', '总览', 'grid'], ['pool', '卡池', 'activity'], ['friends', '订阅', 'users'], ['infra', '系统', 'settings']];
+const navFriend = [['pick', '节点挑选', 'grid'], ['guide', '我的订阅与教程', 'book']];
+const S = {
+  me: null, data: null, pool: [], poolState: null, tab: 'nodes', view: 'cards', filter: 'all', sort: 'group',
+  query: '', logFilter: '', logAll: false, users: [], chosen: [], dirty: false, friendFilter: 'all',
+  session: 0, loadSeq: 0, timer: null, sub: null, subSeq: 0, subTab: 'self', subShow: false,
+  sheet: null, detail: null, redraw: null, verify: null, srvEdit: null, personEdit: null,
+  add: { mode: 'api_key', slot: 'east', msg: '' }, relay: { uri: '', msg: '' }, qr: { title: '', url: '' },
+  kVal: '', loginUrl: '', kEdit: false, editId: null, pending: {}, err: '', renderSig: '', lastOk: 0,
+  fastUntil: 0, friendPicks: []
+};
+function errText(e) { return e && e.name === 'AbortError' ? '请求超时' : (e && e.message) || '网络错误'; }
+function hm(v) {
+  if (!v) return '—';
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return String(v);
+  return d.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+function lat(v) { return v == null || !Number.isFinite(Number(v)) ? '—' : `${Math.round(Number(v))}ms`; }
+function pct(v) { return v == null || !Number.isFinite(Number(v)) ? '—' : `${Number(v).toFixed(1)}%`; }
+function scoreCls(v) { return v == null ? '' : v <= 8 ? 'g' : v <= 15 ? 'a' : 'r'; }
+function progText(v) { return String(v || '').replace(/^等待重抽$/, '等待重抽…'); }
+function locText(n) {
+  const e = (n && n.exit) || {};
+  const parts = [e.city, e.region, e.country].filter(Boolean);
+  return parts.length ? parts.join(' · ') : (n && (n.location_name || n.slot_label)) || '—';
+}
+function ring(v, label) {
+  const num = v == null || !Number.isFinite(Number(v)) ? null : Number(v);
+  const cls = num == null ? '' : num <= 8 ? 'good' : num <= 15 ? 'mid' : 'bad';
+  return `<span class="ring ${cls}" title="${esc(label || 'IPPure')}">${num == null ? '—' : Math.round(num)}<small>${esc(label || '')}</small></span>`;
+}
+function spark(history) {
+  const rows = Array.isArray(history) ? history.slice(-18) : [];
+  if (!rows.length) return `<svg width="54" height="26" viewBox="0 0 54 26" aria-hidden="true"><path d="M2 13h50" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 3"/></svg>`;
+  const vals = rows.map(r => Number(r.warm_ms ?? r.latency_ms ?? 0)).filter(v => Number.isFinite(v) && v > 0);
+  if (!vals.length) return `<svg width="54" height="26" viewBox="0 0 54 26" aria-hidden="true"><path d="M2 13h50" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 3"/></svg>`;
+  const max = Math.max(...vals), min = Math.min(...vals), span = Math.max(1, max - min);
+  const pts = vals.map((v, i) => `${(i / Math.max(1, vals.length - 1)) * 50 + 2},${24 - ((v - min) / span) * 20}`).join(' ');
+  return `<svg width="54" height="26" viewBox="0 0 54 26" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+}
+function metric(label, value, cls = '') {
+  return `<div class="k"><small>${esc(label)}</small><b class="${cls}">${esc(value)}</b></div>`;
+}
+function isPending(k) { return !!(S.pending && S.pending[k]); }
+function busy() {
+  return !!(S.data && (S.data.probe_running || S.data.harvesting || S.data.activating)) || Object.keys(S.pending || {}).length > 0;
+}
+async function fetchT(url, opts, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms || 20000);
+  try { return await fetch(url, Object.assign({}, opts, { signal: ctl.signal })); }
+  finally { clearTimeout(timer); }
+}
+async function request(path, body) {
+  const opts = { cache: 'no-store', credentials: 'same-origin', referrerPolicy: 'strict-origin' };
+  if (body !== undefined) Object.assign(opts, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const version = S.session;
+  const response = await fetchT(mount() + path, opts, path === 'api/add-account' ? 90000 : 20000);
+  const j = await response.json().catch(() => ({}));
+  if (version !== S.session) throw Error('会话已切换');
+  if (!response.ok || j.ok === false) {
+    if ((response.status === 401 || (response.status === 403 && j.ok !== false)) && S.me) clearSession('登录已失效，请重新登录');
+    throw Error(j.message || j.error || '请求失败 ' + response.status);
+  }
+  return j;
+}
+function clearSession(msg = '') {
+  clearTimeout(S.timer); S.session++; S.loadSeq++; closeSheet();
+  S.sub = null; S.subSeq++; S.logAll = false; S.logFilter = '';
+  Object.assign(S, { me: null, data: null, pool: [], poolState: null, kVal: '', loginUrl: '', relay: { uri: '', msg: '' }, add: { mode: 'api_key', slot: 'east', msg: '' }, qr: { title: '', url: '' }, srvEdit: null, personEdit: null, pending: {}, users: [], chosen: [], dirty: false, friendPicks: [], detail: null, query: '', filter: 'all', friendFilter: 'all', logFilter: '', err: '', kEdit: false, editId: null, subShow: false, renderSig: '' });
+  const root = $('#root'); if (root) root.innerHTML = loginView(msg);
+}
+async function start() {
+  const me = await request('api/auth/me');
+  if (!me.authenticated) return clearSession();
+  history.replaceState(null, '', mount());
+  S.me = me; S.tab = me.role === 'admin' ? 'nodes' : 'pick'; S.err = ''; S.subTab = 'self';
+  try { S.view = localStorage.getItem('ur-view') === 'table' ? 'table' : 'cards'; } catch (_) {}
+  const root = $('#root');
+  root.innerHTML = `<div class="workspace"><aside>${brand()}<div class="railLabel">${me.role === 'admin' ? '控制台' : '个人中心'}</div><nav id="navigation"></nav>
+    <div class="railFoot">${icon('shield')}<div>${me.role === 'admin' ? '管理员' : '访客'}<small>30 天免重登</small></div></div></aside>
+    <div class="canvas"><header class="topline"><h1 id="heading"></h1><span class="sync" id="sync"></span>
+    <div class="identity">${me.role === 'admin' ? `<button class="iconbtn" data-act="password" title="修改管理员口令">${I.lock}<span>改密码</span></button>` : ''}<button class="iconbtn" data-act="theme" title="切换浅色/深色主题">${I.sun}<span>主题</span></button><b>${esc(me.display_name || me.username || '管理员')}</b><button class="logout" data-act="logout" title="退出登录" aria-label="退出登录">${icon('exit')}<span>退出</span></button></div></header>
+    <main class="content"><div id="banner"></div><section id="workspace"></section></main></div></div>`;
+  render(); await load();
+}
+async function load() {
+  if (!S.me) return;
+  clearTimeout(S.timer);
+  const seq = ++S.loadSeq, tab = S.tab, admin = S.me.role === 'admin';
+  try {
+    const requests = [request(admin ? 'api/state' : 'api/portal/state')];
+    if (tab === 'friends') requests.push(request('api/subscription-info'), request('api/friends'));
+    if (tab === 'events') requests.push(request('api/events'));
+    if (admin) requests.push(request('api/pool'));
+    const res = await Promise.all(requests); const data = res[0];
+    const poolRes = admin ? res[res.length - 1] : null;
+    const sub = tab === 'friends' || tab === 'events' ? res[1] : null;
+    const people = tab === 'friends' ? res[2] : null;
+    if (seq !== S.loadSeq || !S.me) return;
+    if (!Array.isArray(data.nodes)) throw Error('未收到节点状态');
+    S.data = data; S.lastOk = Date.now(); S.err = '';
+    if (!admin) S.chosen = S.dirty ? S.chosen.filter(id => data.nodes.some(n => n.id === id)) : (data.selected_ids || []).slice();
+    if (poolRes && poolRes.pool) S.pool = poolRes.pool;
+    if (poolRes && poolRes.pool_state) S.poolState = poolRes.pool_state;
+    if (tab === 'events') S.data.redraw_log = sub.events;
+    else if (sub) {
+      if (!S.sub || S.sub.friend_url !== sub.friend_url) S.friendPicks = (sub.friend_accounts || []).slice();
+      S.friendPicks = S.friendPicks.filter(a => data.nodes.some(n => n.account === a && n.shareable !== false && !n.locked && n.slot !== 'east'));
+      S.sub = sub; S.users = people.friends; S.loginUrl = people.login_url;
+    }
+  } catch (e) { if (seq === S.loadSeq) S.err = errText(e); }
+  if (seq === S.loadSeq && S.me) { render(); schedule(); }
+}
+function schedule() {
+  clearTimeout(S.timer);
+  if (S.me) S.timer = setTimeout(load, document.hidden ? 60000 : busy() ? 5000 : 20000);
+}
+async function post(path, body, key) {
+  if (key && S.pending[key]) return null;
+  if (key) { S.pending[key] = true; render(); }
+  try { return await request(path, body); }
+  catch (e) { if (S.me) { if (key === 'add') S.add.msg = errText(e); toast(errText(e), 'err'); } return null; }
+  finally { if (key) { delete S.pending[key]; render(); } }
+}
+function quick(sec) { S.fastUntil = Date.now() + sec * 1000; load(); }
+function setTab(t) {
+  if (!(S.me.role === 'admin' ? navAdmin : navFriend).some(x => x[0] === t)) return;
+  S.kEdit = false; S.tab = t; S.subShow = false; render(); window.scrollTo(0, 0); load();
+}
+function toast(t, kind) {
+  const el = $('#toast'); if (!el) return;
+  el.textContent = t; el.className = 'toast show' + (kind === 'err' ? ' err' : '');
+  clearTimeout(toast._t); toast._t = setTimeout(() => { el.className = 'toast' + (kind === 'err' ? ' err' : ''); }, 2800);
+}
+function copy(t) {
+  if (!t) return;
+  function fb() {
+    const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:-999px;opacity:0';
+    document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+    a.remove(); toast(ok ? '已复制' : '复制失败，请长按手动复制', ok ? '' : 'err');
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(() => toast('已复制'), fb);
+  else fb();
+}
+function openSheet(kind, title) {
+  S.sheet = kind;
+  const panel = $('.panel'); if (panel) panel.scrollTop = 0;
+  const shT = $('#shT'); if (shT) shT.textContent = title || '';
+  const sheet = $('#sheet'); if (sheet) sheet.hidden = false;
+  if (document.body) document.body.style.overflow = 'hidden';
+  renderSheet();
+}
+function closeSheet() {
+  S.sheet = null; S.redraw = null; S.verify = null; S.srvEdit = null; S.personEdit = null;
+  S.add.val = ''; S.relay.uri = '';
+  const shB = $('#shB'); if (shB) shB.innerHTML = '';
+  const sheet = $('#sheet'); if (sheet) sheet.hidden = true;
+  if (document.body) document.body.style.overflow = '';
+}
+function poolView() {
+  const d = S.data || {}, P = Array.isArray(S.pool) ? S.pool : [], ps = S.poolState || d.pool_state || {};
+  const prog = ps.progress || d.pool_progress || '';
+  const m = /(\d+)\s*\/\s*(\d+)/.exec(prog) || [];
+  const hasProg = m.length > 0, cur = +m[1] || 0, max = +m[2] || 0, pctVal = max ? Math.min(100, Math.round(cur / max * 100)) : 0;
+  const on = x => x && x.status === '使用中';
+  const used = P.filter(on).length;
+  const harvesting = !!(d.harvesting || ps.harvesting), activating = !!(d.activating || ps.activating);
+  const pendingH = isPending('pool-h'), pendingS = isPending('pool-s'), pendingA = isPending('pool-a');
+  const target = ps.target || 10, minSpeed = ps.min_speed || 7, refill = ps.refill_threshold || 7;
+  const activeId = ps.active_id;
+  const head = `<div class="pool-hero">
+    <div class="pool-head">
+      <h2 class="pool-title glitch" data-text="${harvesting ? '正在抽卡…' : activating ? '正在切换节点…' : '卡池抽卡'}">${harvesting ? '正在抽卡…' : activating ? '正在切换节点…' : '卡池抽卡'}</h2>
+      <div class="pool-sub">${esc(prog || '暂无抽卡进度')} · 已用 ${used}/${P.length}${activeId ? ` · 当前 #${esc(activeId)}` : ''}</div>
+      <div class="pool-bar"><i style="width:${pctVal}%"></i></div>
+      <div class="pool-stats">
+        <span class="pool-stat">卡池<b>${P.length}/${target}</b></span>
+        <span class="pool-stat">已用<b>${used}</b></span>
+        <span class="pool-stat">入池门槛<b>≥${minSpeed} Mbps</b></span>
+        <span class="pool-stat">补池线<b>${refill} 张</b></span>
+        <span class="pool-stat">剩余抽卡<b>${hasProg ? Math.max(0, max - cur) : '—'}</b></span>
+      </div>
+      <div class="pool-actions">
+        <button class="btn pri ${pendingH || harvesting ? 'loading' : ''}" data-act="pool-harvest" data-a="${esc(d.draw_account || 'pool')}" ${pendingH || harvesting ? 'disabled' : ''}>${pendingH ? '启动中…' : harvesting ? '抽卡中…' : '立即抽卡'}</button>
+        <button class="btn ${pendingS ? 'loading' : ''}" data-act="pool-stop" ${pendingS || !harvesting ? 'disabled' : ''}>${pendingS ? '暂停中…' : '暂停抽卡'}</button>
+        <button class="btn" data-act="retry">刷新状态</button>
+      </div>
+      <div class="pool-note">排名按网速、延迟综合；当前掉线自动轮替到下一名。抽卡号补池，主号使用，互不打断。每张卡锁定 provider，切换失败会恢复原节点。</div>
+    </div>
+    <div class="draw-stage ${harvesting ? 'active' : ''} ${activating ? 'activating' : ''}" aria-hidden="true">
+      <div class="draw-orbit"></div>
+      <div class="draw-card c1"></div><div class="draw-card c2"></div><div class="draw-card c3"></div>
+      <div class="draw-core">◈</div>
+    </div>
+  </div>`;
+  const grid = P.length ? `<div class="pool-grid">${P.map((x, idx) => {
+    const u = on(x), speed = x.speed_mbps == null ? '--' : x.speed_mbps;
+    const locked = !!(x.provider_locked || x.provider_client_id);
+    return `<div class="pool-card${u ? ' in-use' : ''}">
+      <div class="pool-loc">#${idx + 1} ${esc(x.location_name || x.city || '未命名地点')}</div>
+      <div class="pool-spd">${esc(speed)}<span>Mbps</span></div>
+      <div class="pool-meta">
+        <span>延迟 ${x.latency == null ? '--' : esc(x.latency)} ms</span>
+        <span>${esc(x.city || '')}${x.region ? ' · ' + esc(x.region) : ''}</span>
+        <span>${esc(x.ip || '--')}</span>
+        ${x.fraud != null ? `<span>纯净度 ${esc(x.fraud)}</span>` : ''}
+      </div>
+      <div class="pool-meta">
+        ${locked ? '<span class="tag on">锁定 provider</span>' : '<span class="tag off">未锁 provider</span>'}
+        ${x.residential ? '<span class="tag on">住宅</span>' : '<span class="tag">非住宅</span>'}
+        ${x.country_code ? `<span class="tag">${esc(String(x.country_code).toUpperCase())}</span>` : ''}
+      </div>
+      <div class="pool-ft">
+        <span class="pool-badge${u ? ' ok' : ''}">${u ? '使用中' : '空闲'}</span>
+        <button class="btn sm ${u ? '' : 'pri'} ${pendingA || activating ? 'loading' : ''}" data-act="pool-activate" data-id="${esc(x.id)}" data-a="${esc(d.use_account || 'google')}" ${u || pendingA || activating ? 'disabled' : ''}>${pendingA || activating ? '切换中…' : u ? '使用中' : '启用节点'}</button>
+      </div>
+    </div>`;
+  }).join('')}</div>` : `<div class="pool-empty"><b>卡池为空</b>点击「立即抽卡」获取可用地点，抽卡号只补池，不影响主号。</div>`;
+  return `<div class="pool">${head}${grid}${logCard({ redraw_log: d.redraw_log || [] })}</div>`;
+}
+function renderChrome() {
+  const tabs = S.me.role === 'admin' ? navAdmin : navFriend;
+  const shortNames = { nodes: '总览', pool: '卡池', friends: '订阅', infra: '系统', events: '日志' };
+  const active = tabs.find(t => t[0] === S.tab) || tabs[0];
+  if (!active) return;
+  const nav = $('#navigation');
+  if (nav) nav.innerHTML = tabs.map(([id, title, glyph]) => `<button data-act="tab" data-t="${id}" ${S.tab === id ? 'aria-current="page"' : ''}>${icon(glyph)}<span class="navLong">${title}</span><span class="navShort">${shortNames[id] || title}</span></button>`).join('');
+  const heading = $('#heading'); if (heading) heading.textContent = active[1];
+  const sync = $('#sync');
+  if (sync) sync.innerHTML = `<i class="live ${S.err ? 'err' : busy() ? 'busy' : ''}"></i>${S.err ? '同步中断' : busy() ? '巡检中' : S.data ? '已同步 ' + hm(S.data.generated_at || S.lastOk) : '同步中'}`;
+  const banner = $('#banner');
+  if (banner) banner.innerHTML = S.err ? `<div class="banner err">${I.warn}<span class="grow">${esc(S.err)}</span><button class="btn sm" data-act="retry">重试</button></div>` : '';
+}
+function render(force) {
+  if (!S.me) return;
+  renderChrome();
+  const box = $('#workspace'); if (!box) return;
+  if (!S.data) { box.innerHTML = '<div class="empty">正在读取工作台…</div>'; return; }
+  const needNodes = ['nodes', 'friends', 'pick', 'guide'].includes(S.tab), needLog = S.tab === 'pool' || S.tab === 'events', needInfra = S.tab === 'infra';
+  const sig = JSON.stringify([S.tab, S.filter, S.sort, S.query, S.view, S.sheet, S.pending, S.pool, S.poolState, S.sub, S.users, S.friendPicks, S.chosen, S.dirty, S.logFilter, S.logAll, S.kEdit, S.subShow, S.subTab, S.data && { nodes: needNodes ? S.data.nodes : null, pool_progress: S.data.pool_progress, rules: S.data.rules, redraw_log: needLog ? S.data.redraw_log : null, infra: needInfra ? S.data.infra : null, harvesting: S.data.harvesting, activating: S.data.activating, probe_running: S.data.probe_running, use_account: S.data.use_account, draw_account: S.data.draw_account, east_count: S.data.east_count, california_count: S.data.california_count, relay: S.data.relay, reference: S.data.reference, block_udp: S.data.block_udp, sub_url: S.data.sub_url, selected_ids: S.data.selected_ids }]);
+  if (!force && sig === S.renderSig) { tick(); return; }
+  S.renderSig = sig;
+  if (S.tab === 'nodes') {
+    const focused = document.activeElement && document.activeElement.id === 'query', pos = focused ? $('#query').selectionStart : 0;
+    box.innerHTML = overview(S.data);
+    if (focused) { $('#query').focus({ preventScroll: true }); $('#query').setSelectionRange(pos, pos); }
+  } else if (S.tab === 'friends') box.innerHTML = friendAdminView();
+  else if (S.tab === 'pool') box.innerHTML = poolView();
+  else if (S.tab === 'events') box.innerHTML = eventsView();
+  else if (S.tab === 'infra') { if (!S.kEdit) { box.innerHTML = '<div id="pInfra"></div>' + settingsView(); renderInfra(); } }
+  else if (S.tab === 'pick') box.innerHTML = pickView();
+  else if (S.tab === 'guide') box.innerHTML = guideView();
+  if (S.sheet === 'detail' || S.sheet === 'redraw' || S.sheet === 'verify' || S.sheet === 'add' || S.sheet === 'relay' || S.sheet === 'password' || S.sheet === 'qr' || S.sheet === 'server' || S.sheet === 'person' || S.sheet === 'sub') renderSheet();
+  tick();
+}
+function tick() {
+  const el = $('#cd'); if (!el) return;
+  const next = S.data && S.data.next_probe_at;
+  if (!next) { el.textContent = '—'; return; }
+  const sec = Math.max(0, Math.round((new Date(next).getTime() - Date.now()) / 1000));
+  el.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+const filters = [['all', '全部'], ['east', '美东'], ['ca', '加州 AI'], ['asia', '港台亚洲'], ['bad', '仅看异常']];
+function area(n) { return n.slot === 'east' ? 'east' : n.slot === 'ca' ? 'ca' : ['hk', 'tw', 'sg', 'jp', 'tr'].includes(n.slot) ? 'asia' : 'other'; }
+function visibleNodes(nodes) {
+  const q = (S.query || '').trim().toLowerCase();
+  const out = (nodes || []).filter(n => (S.filter === 'all' || (S.filter === 'bad' ? (!n.qualified || !n.online) : area(n) === S.filter)) &&
+    (!q || [n.account, n.slot_label, n.exit && n.exit.ip, n.exit && n.exit.org, n.exit && n.exit.city, n.exit && n.exit.region, n.location_name].join(' ').toLowerCase().includes(q)));
+  const key = n => S.sort === 'score' ? (Number.isFinite(n.ai_score) ? -n.ai_score : Infinity) : S.sort === 'warm' ? (n.warm_p50_ms ?? Infinity) : S.sort === 'fraud' ? (n.exit && n.exit.fraudScore != null ? n.exit.fraudScore : Infinity) : (['east', 'ca', 'asia', 'other'].indexOf(area(n)) * 2 + Number(!n.locked));
+  return out.sort((a, b) => key(a) - key(b));
+}
+function pills(list, act, selected) {
+  return `<div class="pills">${list.map(([k, v]) => `<button data-act="${act}" data-t="${k}" aria-pressed="${k === selected}">${v}</button>`).join('')}</div>`;
+}
+function overview(d) {
+  const nodes = d.nodes || [];
+  if (!nodes.length) return `<div class="card empty"><div class="empty-glyph">▚</div><h3>尚未接入</h3><p>点击「接入新号」，选择地区并填写 API Key 或授权码。</p><div class="acts" style="justify-content:center"><button class="btn pri" data-act="add">接入新号</button></div></div>`;
+  const n = nodes.find(x => x.account === (d.use_account || 'google')) || nodes[0] || {};
+  const e = n.exit || {};
+  const activePool = (S.pool || []).find(p => p.status === '使用中');
+  const total = nodes.length, up = nodes.filter(x => x.online).length, ref = d.reference || {};
+  const deadPinned = nodes.filter(x => !x.online && (x.pinned || x.locked));
+  const deadFree = nodes.filter(x => (!x.online || !x.qualified) && !x.pinned && !x.locked && !x.redraw_progress);
+  const stats = [['美东', d.east_count ?? 0, '个'], ['加州池', d.california_count ?? 0, '个'], ['全网在线率', total ? Math.round(100 * up / total) + '%' : '—', up + '/' + total], ['前置加速', (d.relay || {}).configured ? '已开启' : '未配置', (d.relay || {}).configured ? '仅 -W' : ''], ['下次巡检', '—', '']];
+  let warnHtml = '';
+  if (deadPinned.length) warnHtml = `<div class="banner warn">${I.warn}<span class="grow">有 ${deadPinned.length} 个钉住/锁定节点当前离线（${deadPinned.map(x => esc(x.account)).join('、')}），受保护不会自动换线。可点击卡片「取消钉住」或「重抽」。</span></div>`;
+  const probeBusy = !!d.probe_running || isPending('probe-all');
+  return `<div class="hero-node">
+    <div class="hn-main">${ring(e.fraudScore, 'IPPure')}<div class="grow">
+      <div class="hn-title">${esc(e.city || n.location_name || '—')} <small style="font-size:13px;color:var(--muted)">${esc(e.region || '')}</small></div>
+      <div class="hn-sub">${n.online ? '在线' : '离线'} · ${esc(locText(n))} · IP <span class="mono">${esc(e.ip || '—')}</span></div>
+      <div class="hn-metrics">
+        <span class="hn-metric">带宽<b>${n.speed_mbps != null ? esc(n.speed_mbps) + ' Mbps' : '—'}</b></span>
+        <span class="hn-metric">延迟<b>${n.latency != null ? esc(n.latency) + 'ms' : '—'}</b></span>
+        ${activePool ? `<span class="hn-metric">来自卡池<b>${esc(activePool.location_name || '')}（${esc(activePool.speed_mbps)} Mbps）</b></span>` : ''}
+      </div>
+    </div></div>
+    <div class="hn-actions">
+      <button class="btn ${probeBusy ? 'loading' : ''}" data-act="probe-all" ${probeBusy ? 'disabled' : ''}>${probeBusy ? '测速中…' : '测速'}</button>
+      <button class="btn" data-act="tab" data-t="pool">去卡池换一张</button>
+      <button class="btn pri" data-act="add">接入新号</button>
+    </div>
+  </div>
+  <div class="kpis">${stats.map(([k, v, unit], i) => `<div><small>${k}</small><b class="${i === 2 ? 'g' : ''}" ${i === 4 ? 'id="cd"' : ''}>${esc(v)}</b> <em>${esc(unit)}</em></div>`).join('')}</div>
+  <div class="baseline"><span><b>★ 美东目标点</b> <span class="mono">${esc(ref.city || '')} · ${esc(ref.timezone || '')}</span></span>
+  <span class="tools"><button class="btn sm" data-act="probe-all" ${probeBusy ? 'disabled' : ''}>${I.bolt}${probeBusy ? '测速中…' : '立即实测'}</button>${deadFree.length ? `<button class="btn sm" data-act="redraw-batch" ${isPending('redraw-batch') ? 'disabled' : ''}>${I.shuffle}一键重抽异常(${deadFree.length})</button>` : ''}<button class="btn sm" data-act="relay">${I.shuffle}前置加速</button><button class="btn sm pri" data-act="add">${icon('plus', 14)}接入新号</button></span></div>${warnHtml}
+  <div class="toolbar">${pills(filters, 'filter', S.filter)}
+    <div class="tools"><label class="search">${icon('search', 15)}<input id="query" type="search" aria-label="搜索节点" placeholder="账号、IP、城市" value="${esc(S.query)}"></label>
+    <select id="sort" aria-label="排序">${[['group', '默认分组'], ['score', 'AI 评分'], ['warm', '热延迟 P50'], ['fraud', '纯净度']].map(([k, v]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    ${pills([['cards', icon('grid', 15) + '卡片'], ['table', icon('table', 15) + '表格']], 'view', S.view)}</div></div>
+  <div id="results">${results(nodes)}</div>`;
+}
+function results(nodes) {
+  if (!nodes.length) return '<div class="card empty"><h3>尚未接入</h3><p>点击「接入新号」，选择地区并填写 API Key 或授权码。</p></div>';
+  const list = visibleNodes(nodes);
+  if (!list.length) return '<div class="card empty"><h3>没有匹配的节点</h3><p>请调整筛选或搜索内容。</p></div>';
+  if (S.view === 'table') return nodeTable(list);
+  if (S.sort !== 'group') return `<div class="nodegrid">${list.map(nodeCard).join('')}</div>`;
+  return [...filters.slice(1, 4), ['other', '其他地区']].map(([id, title]) => {
+    const group = list.filter(n => area(n) === id);
+    return !group.length ? '' : `<section class="region"><h2><i class="keyline ${id}"></i>${title}<em>${group.length}</em><span></span></h2><div class="nodegrid">${group.map(nodeCard).join('')}</div></section>`;
+  }).join('');
+}
+function nodeStatus(n) {
+  const cls = n.redraw_progress ? 'bl' : n.online ? (n.qualified ? 'g' : 'a') : 'r';
+  const t = n.redraw_progress ? '重抽中' : n.online ? (n.qualified ? '在线' : '待复核') : n.status === 'unknown' ? '待检测' : '离线';
+  return `<span class="status ${cls}"><i></i>${t}</span>`;
+}
+function nodeActions(n) {
+  const a = esc(n.account), bz = !!n.redraw_progress;
+  const btn = (id, label, disabled = false) => `<button data-act="${id}" data-a="${a}" ${disabled ? 'disabled' : ''}>${label}</button>`;
+  return `<div class="quick">${btn('probe', '实测', bz || isPending('p:' + n.account))}
+    ${n.locked ? '' : btn('pin', n.pinned ? '取消钉住' : '钉住', bz || isPending('pin:' + n.account))}
+    ${btn('detail', '详情')}${n.locked ? '' : btn('redraw', '重抽', bz || n.pinned)}
+    ${btn('verify', '核验', bz || !(n.exit && n.exit.ip) || (!n.online && !(n.exit && n.exit.verification)))}</div>`;
+}
+function nodeCard(n) {
+  const e = n.exit || {}, a = esc(n.account), manual = e.score_source === 'ippure_manual' || n.score_source === 'ippure_manual';
+  const hint = '最新热延迟 ' + lat(n.warm_ms) + ' · 冷延迟 ' + lat(n.cold_ms);
+  const location = locText(n);
+  const speed = n.speed_mbps != null ? n.speed_mbps + ' Mbps' : '—';
+  return `<article class="card node compact ${n.locked ? 'gold' : (!n.online ? 'bad' : '')}" title="${esc(hint)}">
+    <div class="cardtop"><b class="mono">${n.locked ? '★ ' : n.pinned ? '◆ ' : ''}${a}</b><span class="badge ${n.qualified ? 'ok' : 'warn'}">${n.qualified ? '达标' : '待优化'}</span>${manual ? '<span class="source">浏览器核验</span>' : e.cf_challenge ? '<span class="badge warn">CF 挑战</span>' : ''}${nodeStatus(n)}</div>
+    <div class="lineIp">${ring(e.fraudScore, 'IPPure')}<div class="grow">
+      <button class="mono address" data-act="copy" data-v="${esc(e.ip)}" ${e.ip ? '' : 'disabled'}>${esc(e.ip || '等待探测')}${e.ip ? I.copy : ''}</button>
+      <div class="city" title="${esc(location)}">${esc(location)}</div></div><div class="mini">${spark(n.history)}</div></div>
+    <div class="four">${metric('热 P50', lat(n.warm_p50_ms))}${metric('热 P95', lat(n.warm_p95_ms))}${metric('带宽', speed, n.speed_mbps >= 7 ? 'g' : 'a')}${metric('AI 评分', n.sample_count ? (n.ai_score ?? '—') : '—', n.ai_score >= 80 ? 'g' : '')}</div>
+    ${n.redraw_progress ? `<div class="prog">${esc(progText(n.redraw_progress))}</div>` : ''}
+    ${nodeActions(n)}</article>`;
+}
+function nodeTable(nodes) {
+  return `<div class="tableWrap"><table><thead><tr>${['节点', '状态', '出口 IP / 位置', 'IPPure', '热 P50', '热 P95', '冷延迟', '同IP率', '连通率', '变动', 'AI 分', '操作'].map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${nodes.map(n => {
+    const e = n.exit || {};
+    return `<tr><td class="mono">${n.locked ? '★ ' : n.pinned ? '◆ ' : ''}${esc(n.account)}</td><td>${nodeStatus(n)}</td><td><button class="mono" data-act="copy" data-v="${esc(e.ip)}">${esc(e.ip || '—')}</button><small>${esc(locText(n))}</small></td><td class="${scoreCls(e.fraudScore)}">${esc(e.fraudScore ?? '—')}</td><td>${lat(n.warm_p50_ms)}</td><td>${lat(n.warm_p95_ms)}</td><td>${lat(n.cold_ms)}</td><td>${pct(n.same_ip_pct)}</td><td>${pct(n.availability_pct)}</td><td>${esc(n.ip_changes ?? '—')}</td><td>${esc(n.ai_score ?? '—')}</td><td>${nodeActions(n)}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+function logCard({ redraw_log }) {
+  const rows = Array.isArray(redraw_log) ? redraw_log : [];
+  const cls = r => /合格|成功/.test(r) ? 'ok' : /失败|异常|限流|不合格|无候选/.test(r) ? 'bad' : 'warn';
+  return `<section class="card"><div class="sectionbar"><h2>重抽 / 抽卡日志</h2><span class="hint">最近 ${rows.length} 条</span></div>${rows.length ? `<div class="log">${rows.map(r => `<div class="log-row"><time>${esc(hm(r.t))}</time><div class="log-main"><b>${esc(r.account || '—')}</b> ${esc(r.from || '?')} → ${esc(r.to || '?')}<small>${esc(r.note || '')}</small></div><span class="log-res ${cls(r.result || '')}">${esc(r.result || '—')}</span></div>`).join('')}</div>` : '<div class="empty"><p>暂无日志记录</p></div>'}</section>`;
+}
+function eventsView() {
+  const d = S.data;
+  const accounts = [...new Set([...(d.nodes || []), ...(d.redraw_log || [])].map(n => n.account).filter(Boolean))];
+  return `<div class="sectionbar"><h2>重抽记录</h2><select id="logFilter" aria-label="按账号过滤"><option value="">全部账号</option>${accounts.map(a => `<option ${a === S.logFilter ? 'selected' : ''} value="${esc(a)}">${esc(a)}</option>`).join('')}</select></div>` +
+    logCard({ redraw_log: (d.redraw_log || []).filter(n => !S.logFilter || n.account === S.logFilter) });
+}
+function detailView(n) {
+  const e = n.exit || {}, v = e.verification || {};
+  return `<div class="detail-grid">
+    ${metric('账号', n.account || '—')}${metric('槽位', n.slot_label || n.slot || '—')}
+    ${metric('状态', n.online ? (n.qualified ? '在线达标' : '在线待复核') : '离线')}${metric('出口 IP', e.ip || '—')}
+    ${metric('位置', locText(n))}${metric('纯净度', e.fraudScore ?? '—')}
+    ${metric('热延迟 P50', lat(n.warm_p50_ms))}${metric('热延迟 P95', lat(n.warm_p95_ms))}
+    ${metric('冷延迟', lat(n.cold_ms))}${metric('带宽', n.speed_mbps != null ? n.speed_mbps + ' Mbps' : '—')}
+    ${metric('AI 评分', n.ai_score ?? '—')}${metric('同 IP 率', pct(n.same_ip_pct))}
+    ${metric('连通率', pct(n.availability_pct))}${metric('IP 变动', n.ip_changes ?? '—')}
+  </div>
+  <div class="hint">${esc(n.reason || '')}</div>
+  ${v && v.note ? `<div class="prog" style="margin-top:8px">浏览器核验备注：${esc(v.note)}</div>` : ''}
+  <div class="hist">${(n.history || []).slice(-8).reverse().map(h => `<div class="hist-row"><time>${esc(hm(h.t))}</time><span>${esc(h.ip || '—')} · 热 ${lat(h.warm_ms)} · 冷 ${lat(h.cold_ms)}</span><span>${h.ok ? '通' : '断'}</span></div>`).join('') || '<div class="hint">暂无历史样本</div>'}</div>`;
+}
+function verificationView(item) {
+  const e = (item && item.exit) || {}, v = e.verification || {};
+  return `<div class="hint" style="margin-bottom:10px">对出口 IP <span class="mono">${esc(e.ip || '—')}</span> 做浏览器核验；核验只覆盖当前 IP，换 IP 后自动失效。</div>
+  <div class="formrow"><label class="fld"><span>IP</span><input id="vIp" value="${esc(e.ip || '')}" maxlength="64"></label><label class="fld"><span>IPPure 分数</span><input id="vFraud" type="number" min="0" max="100" value="${esc(v.fraud ?? e.fraudScore ?? '')}"></label></div>
+  <div class="formrow"><label class="check"><input id="vRes" type="checkbox" ${v.residential !== 0 ? 'checked' : ''}> 住宅 IP</label><label class="check"><input id="vBroad" type="checkbox" ${v.broadcast ? 'checked' : ''}> 广播 IP</label></div>
+  <label class="fld"><span>备注</span><input id="vNote" maxlength="200" value="${esc(v.note || '')}" placeholder="浏览器实测"></label>
+  <div class="acts"><button class="btn pri" data-act="verify-submit" data-a="${esc(item && item.account || '')}">保存核验</button>${v.ip ? `<button class="btn dan" data-act="verify-delete" data-a="${esc(item && item.account || '')}" data-ip="${esc(v.ip)}">删除核验</button>` : ''}</div>`;
+}
+function personForm(u) {
+  const x = u || {};
+  const nodes = (S.data && S.data.nodes) || [];
+  const allowed = Array.isArray(x.allowed_accounts) ? x.allowed_accounts : [];
+  const opts = nodes.filter(n => n.shareable !== false && !n.locked && n.slot !== 'east');
+  return `<div class="formrow"><label class="fld"><span>用户名</span><input id="pUser" value="${esc(x.username || '')}" maxlength="40" placeholder="alice"></label><label class="fld"><span>备注名</span><input id="pDisplay" value="${esc(x.display_name || '')}" maxlength="60" placeholder="小伙伴"></label></div>
+  <label class="fld"><span>口令${x.id ? '（留空不修改）' : ''}</span><input id="pPass" type="password" maxlength="256" placeholder="至少 8 位"></label>
+  <div class="fld"><span>授权范围（不选=全部可分享节点）</span><div>${opts.length ? opts.map(n => `<label class="check"><input type="checkbox" data-person-account value="${esc(n.account)}" ${allowed.includes(n.account) ? 'checked' : ''}> ${esc(n.account)} · ${esc(n.slot_label || n.slot)}</label>`).join('') : '<span class="hint">当前没有可分享节点</span>'}</div></div>
+  <div class="formrow"><label class="check"><input id="pEnabled" type="checkbox" ${x.enabled !== false ? 'checked' : ''}> 启用账号</label><label class="check"><input id="pUdp" type="checkbox" ${x.block_udp !== false ? 'checked' : ''}> 默认屏蔽 UDP</label></div>
+  <div class="acts"><button class="btn pri" data-act="person-submit" data-id="${esc(x.id || '')}">${x.id ? '保存修改' : '创建朋友账号'}</button>${x.id ? `<button class="btn" data-act="person-reset" data-id="${esc(x.id)}">重置订阅令牌</button><button class="btn dan" data-act="person-del" data-id="${esc(x.id)}">删除账号</button>` : ''}</div>`;
+}
+function friendAdminView() {
+  const users = S.users || [];
+  return `<div class="grid2">
+    <section class="card"><div class="sectionbar"><h2>朋友账号</h2><button class="btn sm pri" data-act="person-new">${icon('plus', 14)}新建朋友</button></div>
+      ${users.length ? `<div class="log">${users.map(u => `<div class="log-row"><div class="log-main"><b>${esc(u.username)}</b> ${esc(u.display_name || '')}<small>${u.restricted ? '授权：' + esc((u.allowed_accounts || []).join('、') || '无') : '全部可分享节点'} · ${u.enabled ? '启用' : '停用'}</small></div><span class="acts"><button class="btn sm" data-act="person-edit" data-id="${esc(u.id)}">编辑</button><button class="btn sm" data-act="qr" data-url="${esc(u.sub_url || '')}" data-title="${esc(u.username)} 的订阅">二维码</button></span></div>`).join('')}</div>` : '<div class="empty"><p>还没有朋友账号</p></div>'}
+      <div class="hint" style="margin-top:10px">朋友登录地址：<span class="mono">${esc(S.loginUrl || (mount() + ''))}</span></div>
+    </section>
+    <section class="card"><div class="sectionbar"><h2>快捷分享</h2></div>
+      <div class="hint">把可分享节点打包成固定订阅链接；美东与锁定节点永远不会进入分享。</div>
+      <div class="fld"><span>选择分享账号</span><div>${((S.data && S.data.nodes) || []).filter(n => n.shareable !== false && !n.locked && n.slot !== 'east').map(n => `<label class="check"><input type="checkbox" data-friend-pick value="${esc(n.account)}" ${(S.friendPicks || []).includes(n.account) ? 'checked' : ''}> ${esc(n.account)} · ${esc(n.slot_label || n.slot)}</label>`).join('') || '<span class="hint">暂无可分享节点</span>'}</div></div>
+      <div class="acts"><button class="btn pri" data-act="friend-sub-save">${isPending('friend-sub') ? '保存中…' : '生成 / 更新分享链接'}</button><button class="btn" data-act="friend-sub-reset" ${isPending('friend-sub') ? 'disabled' : ''}>重置分享令牌</button><button class="btn dan" data-act="friend-sub-revoke" ${isPending('friend-sub') ? 'disabled' : ''}>撤销分享</button></div>
+      ${S.sub && S.sub.friend_url ? `<div class="fld"><span>当前分享链接</span><div class="suburl"><div class="codebox">${esc(S.sub.friend_url)}</div><button class="btn sm" data-act="copy" data-v="${esc(S.sub.friend_url)}">复制</button><button class="btn sm" data-act="qr" data-url="${esc(S.sub.friend_url)}" data-title="朋友分享订阅">二维码</button></div></div>` : '<div class="hint" style="margin-top:10px">尚未生成分享链接</div>'}
+    </section>
+  </div>`;
+}
+function subscriptionView() {
+  const sub = S.sub || {};
+  const rules = (S.data && S.data.rules) || {};
+  const url = sub.url || '';
+  const friendUrl = sub.friend_url || '';
+  const custom = rules.custom_rules || [];
+  return `<div class="grid2">
+    <section class="card"><div class="sectionbar"><h2>快捷分享</h2></div>
+      <div class="hint">个人订阅链接固定，内容随节点更新；请勿公开，泄露后立即重置。</div>
+      <div class="fld"><span>我的订阅链接</span><div class="suburl"><div class="codebox">${esc(url || '尚未生成')}</div>${url ? `<button class="btn sm" data-act="copy" data-v="${esc(url)}">复制</button><button class="btn sm" data-act="qr" data-url="${esc(url)}" data-title="我的订阅">二维码</button><a class="btn sm" href="${esc(url)}?download=1">下载 YAML</a>` : ''}</div></div>
+      <div class="acts"><button class="btn" data-act="sub-reset" ${isPending('sub-reset') ? 'disabled' : ''}>${isPending('sub-reset') ? '重置中…' : '重置本人订阅'}</button></div>
+      <div class="line" style="margin-top:8px"><div>请求头鉴权 <code>headerAuth</code><small>${rules.use_header_auth ? '已开启：代理域名走 headerAuth，隐藏子域名令牌' : '未开启：使用子域名令牌'}</small></div><label class="sw"><input type="checkbox" data-act="headerAuth" ${rules.use_header_auth ? 'checked' : ''}><i></i></label></div>
+      <div class="line"><div>屏蔽 UDP 443/3478/19302<small>防止 QUIC / STUN 绕过代理</small></div><label class="sw"><input type="checkbox" data-act="blockUdp" ${rules.block_udp !== false ? 'checked' : ''}><i></i></label></div>
+    </section>
+    <section class="card"><div class="sectionbar"><h2>朋友分享</h2></div>
+      <div class="hint">分享链接只包含非美东、非锁定节点；可随时重置或撤销。</div>
+      <div class="fld"><span>当前分享链接</span><div class="suburl"><div class="codebox">${esc(friendUrl || '尚未生成')}</div>${friendUrl ? `<button class="btn sm" data-act="copy" data-v="${esc(friendUrl)}">复制</button><a class="btn sm" href="${esc(friendUrl)}?download=1">下载 YAML</a>` : ''}</div></div>
+      <div class="acts"><button class="btn" data-act="friend-sub-reset" ${isPending('friend-sub') ? 'disabled' : ''}>重置分享令牌</button><button class="btn dan" data-act="friend-sub-revoke" ${isPending('friend-sub') ? 'disabled' : ''}>撤销分享</button></div>
+    </section>
+    <section class="card" style="grid-column:1/-1"><div class="sectionbar"><h2>自定义分流规则</h2></div>
+      <div class="hint">域名后缀规则会写入本人订阅，朋友订阅不会包含。</div>
+      <div class="formrow"><label class="fld"><span>域名</span><input id="crDomain" placeholder="example.com"></label><label class="fld"><span>目标</span><select id="crTarget"><option value="AI">AI</option><option value="美东">美东</option><option value="DIRECT">DIRECT</option></select></label></div>
+      <div class="acts"><button class="btn pri" data-act="custom-rule-add">添加规则</button></div>
+      <div style="margin-top:10px">${custom.length ? custom.map(r => `<div class="log-row"><div class="log-main"><b>${esc(r.domain)}</b> → ${esc(r.target)}</div><button class="btn sm dan" data-act="custom-rule-del" data-domain="${esc(r.domain)}">删除</button></div>`).join('') : '<div class="hint">暂无自定义规则</div>'}</div>
+    </section>
+  </div>`;
+}
+function settingsView() {
+  const r = (S.data || {}).rules || {};
+  const infra = (S.data || {}).infra || {};
+  const komari = infra.komari || {};
+  return `<section class="card preferences"><h2>系统与安全设置</h2>
+    <div class="line"><div>自动巡检与重抽<small>发现节点连续离线或不达标时，每轮最多自动换线 ${esc(r.redraw_max_per_round || 8)} 次（跳过锁定与钉住节点）。</small></div><label class="sw"><input type="checkbox" aria-label="自动重抽" data-act="auto" ${r.auto_redraw ? 'checked' : ''} ${isPending('auto') ? 'disabled' : ''}><i></i></label></div>
+    <div class="line"><div>管理员登录口令<small>支持用用户名 <span class="mono">admin</span> 或留空登录，改密后其他管理员会话会退出。</small></div><button class="btn" data-act="password">修改口令</button></div>
+    <div class="line"><div>重置本人订阅地址<small>怀疑链接泄露时可立即轮换旧链接，客户端需重新导入新链接。</small></div><button class="btn dan" data-act="sub-reset" ${isPending('sub-reset') ? 'disabled' : ''}>重置本人订阅</button></div>
+    <div class="line"><div>Komari 监控面板<small>可选：填写你自己的 Komari 地址，仅做健康检查展示。</small></div><div class="acts"><input id="komariUrl" value="${esc(komari.url || '')}" placeholder="https://status.example.com" style="min-width:220px"><button class="btn" data-act="komari-save">保存</button></div></div>
+    <div class="line"><div>前置加速<small>${(S.data && S.data.relay && S.data.relay.configured) ? '已配置 ' + (S.data.relay.nodes || []).length + ' 个中转节点' : '未配置前置中转'}</small></div><button class="btn" data-act="relay">配置中转</button></div>
+  </section>`;
+}
+function serverForm(s) {
+  const x = s || {};
+  return `<div class="formrow"><label class="fld"><span>名称</span><input id="sName" value="${esc(x.name || '')}" maxlength="60"></label><label class="fld"><span>地区</span><input id="sRegion" value="${esc(x.region || '')}" maxlength="40"></label></div>
+  <div class="formrow"><label class="fld"><span>规格</span><input id="sSpec" value="${esc(x.spec || '')}" maxlength="80"></label><label class="fld"><span>用途</span><input id="sUsage" value="${esc(x.usage || '')}" maxlength="30"></label></div>
+  <label class="fld"><span>控制台 URL</span><input id="sConsole" value="${esc(x.console_url || '')}" maxlength="300"></label>
+  <label class="fld"><span>健康检查 URL</span><input id="sHealth" value="${esc(x.health_url || '')}" maxlength="300"></label>
+  <label class="fld"><span>备注</span><input id="sWarn" value="${esc(x.warn || '')}" maxlength="240"></label>
+  <div class="acts"><button class="btn pri" data-act="server-submit" data-id="${esc(x.id || '')}">${x.id ? '保存服务器' : '添加服务器'}</button></div>`;
+}
+function renderInfra() {
+  const box = $('#pInfra'); if (!box) return;
+  const infra = (S.data && S.data.infra) || {};
+  const servers = infra.servers || [];
+  const host = infra.host || {};
+  const cert = infra.node_cert || {};
+  const komari = infra.komari || {};
+  box.innerHTML = `<div class="grid2" style="margin-bottom:14px">
+    <section class="card"><div class="sectionbar"><h2>主机状态</h2></div>
+      <div class="detail-grid">${metric('磁盘', host.disk_pct != null ? host.disk_pct + '%' : '—')}${metric('内存', host.mem_pct != null ? host.mem_pct + '%' : '—')}${metric('负载', host.load_1m ?? '—')}${metric('运行', host.uptime_days != null ? host.uptime_days + ' 天' : '—')}</div>
+    </section>
+    <section class="card"><div class="sectionbar"><h2>证书与监控</h2></div>
+      <div class="detail-grid">${metric('证书域名', cert.domain || '—')}${metric('证书剩余', cert.days_left != null ? cert.days_left + ' 天' : '—')}${metric('Komari', komari.online == null ? '未检测' : komari.online ? '在线' : '离线')}${metric('Komari 延迟', komari.latency_ms != null ? komari.latency_ms + 'ms' : '—')}</div>
+      <div class="acts" style="margin-top:10px"><button class="btn sm" data-act="server-check">立即检测</button></div>
+    </section>
+  </div>
+  <section class="card"><div class="sectionbar"><h2>服务器清单</h2><div class="acts"><button class="btn sm" data-act="server-check">检测健康</button><button class="btn sm" data-act="server-reset">恢复默认</button><button class="btn sm pri" data-act="server-new">${icon('plus', 14)}添加服务器</button></div></div>
+    ${servers.length ? `<div class="log">${servers.map(s => `<div class="log-row"><div class="log-main"><b>${esc(s.name)}</b> ${esc(s.region || '')} · ${esc(s.spec || '')} · ${esc(s.usage || '')}<small>${esc(s.console_url || '')}${s.health ? ` · ${s.health.online ? '在线' : '离线'} ${s.health.latency_ms != null ? s.health.latency_ms + 'ms' : ''}` : ''}</small></div><span class="acts"><button class="btn sm" data-act="server-edit" data-id="${esc(s.id)}">编辑</button><button class="btn sm dan" data-act="server-del" data-id="${esc(s.id)}">删除</button></span></div>`).join('')}</div>` : '<div class="empty"><p>暂无服务器记录</p></div>'}
+  </section>`;
+}
+function pickView() {
+  const d = S.data || {}, nodes = d.nodes || [], chosen = S.chosen || [];
+  const subUrl = d.sub_url || '';
+  return `<div class="grid2">
+    <section class="card" style="grid-column:1/-1"><div class="sectionbar"><h2>节点挑选</h2><span class="hint">已选 ${chosen.length}/${nodes.length}</span></div>
+      <div class="hint" style="margin-bottom:10px">勾选要写入订阅的节点，保存后客户端刷新订阅即可生效。</div>
+      ${nodes.length ? `<div class="nodegrid">${nodes.map(n => {
+        const on = chosen.includes(n.id);
+        return `<article class="card node compact ${on ? 'gold' : ''}">
+          <div class="cardtop"><b>#${esc(n.number ?? '')} ${esc(n.region || n.slot || '节点')}</b><span class="badge ${n.online ? 'ok' : 'warn'}">${n.online ? '在线' : '离线'}</span></div>
+          <div class="city">${esc(n.city || '—')}</div>
+          <div class="four">${metric('延迟 P50', lat(n.warm_p50_ms))}${metric('纯净度', n.fraudScore ?? '—')}${metric('同 IP 率', pct(n.same_ip_pct))}${metric('编号', n.number ?? '—')}</div>
+          <div class="acts"><button class="btn sm ${on ? 'pri' : ''}" data-act="pick-toggle" data-id="${esc(n.id)}" aria-pressed="${on}">${on ? '已选择' : '选择节点'}</button></div>
+        </article>`;
+      }).join('')}</div>` : '<div class="empty"><p>当前没有可用节点</p></div>'}
+      <div class="line" style="margin-top:12px"><div>屏蔽 UDP 443/3478/19302<small>防止 QUIC / STUN 绕过代理</small></div><label class="sw"><input id="portalUdp" type="checkbox" ${d.block_udp !== false ? 'checked' : ''}><i></i></label></div>
+      <div class="acts" style="margin-top:12px"><button class="btn pri" data-act="portal-save" ${isPending('portal-save') ? 'disabled' : ''}>${isPending('portal-save') ? '保存中…' : '保存我的选择'}</button><button class="btn" data-act="portal-reset" ${isPending('portal-reset') ? 'disabled' : ''}>重置订阅令牌</button>${subUrl ? `<a class="btn" href="${esc(subUrl)}?download=1">下载 YAML</a>` : ''}</div>
+    </section>
+  </div>`;
+}
+function guideView() {
+  const d = S.data || {}, subUrl = d.sub_url || '';
+  return `<div class="grid2">
+    <section class="card"><div class="sectionbar"><h2>我的订阅</h2></div>
+      <div class="fld"><span>订阅链接</span><div class="suburl"><div class="codebox">${esc(subUrl || '尚未生成')}</div>${subUrl ? `<button class="btn sm" data-act="copy" data-v="${esc(subUrl)}">复制</button><a class="btn sm" href="${esc(subUrl)}?download=1">下载 YAML</a>` : ''}</div></div>
+      <div class="line"><div>屏蔽 UDP 443/3478/19302<small>防止 QUIC / STUN 绕过代理</small></div><label class="sw"><input id="portalUdp" type="checkbox" ${d.block_udp !== false ? 'checked' : ''}><i></i></label></div>
+      <div class="acts"><button class="btn pri" data-act="portal-save">保存设置</button><button class="btn dan" data-act="portal-reset" id="portal-reset">重置订阅令牌</button></div>
+    </section>
+    <section class="card"><div class="sectionbar"><h2>客户端教程</h2></div>
+      <div class="log">
+        <div class="log-row"><div class="log-main"><b>FlClash</b><small>配置 → 订阅 → 新建 → 粘贴订阅链接 → 更新。</small></div></div>
+        <div class="log-row"><div class="log-main"><b>Clash Verge Rev</b><small>订阅 → 新建 → 粘贴链接 → 导入 → 选择节点。</small></div></div>
+        <div class="log-row"><div class="log-main"><b>规则提示</b><small>控制台域名请设为直连，避免代理绕圈；订阅每 1 小时自动更新。</small></div></div>
+      </div>
+    </section>
+  </div>`;
+}
+function renderSheet() {
+  const box = $('#shB'); if (!box) return;
+  const kind = S.sheet;
+  if (kind === 'detail') box.innerHTML = detailView(S.detail || {});
+  else if (kind === 'verify') box.innerHTML = verificationView(S.verify || {});
+  else if (kind === 'redraw') box.innerHTML = `<div class="hint">账号 <b>${esc(S.redraw && S.redraw.account || '')}</b>，最多 ${esc((S.data && S.data.rules && S.data.rules.redraw_max_per_round) || 8)} 抽。</div><label class="fld"><span>目标地区</span><select id="rTarget"><option value="auto">自动</option><option value="EAST">美东</option><option value="CA">加州</option><option value="HK">香港</option><option value="TW">台湾</option><option value="SG">新加坡</option><option value="JP">日本</option><option value="TR">土耳其</option></select></label><div class="acts"><button class="btn pri" data-act="redraw-submit" data-a="${esc(S.redraw && S.redraw.account || '')}">开始重抽</button></div>`;
+  else if (kind === 'add') box.innerHTML = `<div class="formrow"><label class="fld"><span>账号别名</span><input id="aAccount" maxlength="40" placeholder="例如 google / pool"></label><label class="fld"><span>地区</span><select id="aSlot">${Object.entries({east:'美东',ca:'加州',hk:'香港',tw:'台湾',sg:'新加坡',jp:'日本',tr:'土耳其',fr:'法国',au:'澳洲',gb:'英国',nl:'荷兰'}).map(([k,v]) => `<option value="${k}" ${k === 'east' ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+    <label class="fld"><span>接入方式</span><select id="aMode"><option value="api_key">API Key</option><option value="auth_code">Auth Code</option></select></label>
+    <label class="fld"><span>凭据</span><input id="aKey" maxlength="512" placeholder="urn_... 或一次性授权码"></label>
+    <label class="fld"><span>邮箱（可选）</span><input id="aEmail" maxlength="120"></label>
+    <div class="login-error">${esc(S.add.msg || '')}</div>
+    <div class="acts"><button class="btn pri" data-act="add-submit">${isPending('add') ? '接入中…' : '接入账号'}</button></div>`;
+  else if (kind === 'relay') box.innerHTML = `<div class="hint">支持 vless://、trojan://、socks5:// 分享链接；保存后刷新订阅生效。</div><label class="fld"><span>中转链接</span><textarea id="relayUri" rows="4" placeholder="vless://...">${esc(S.relay.uri || '')}</textarea></label><div class="login-error">${esc(S.relay.msg || '')}</div><div class="acts"><button class="btn pri" data-act="relay-save">${isPending('relay') ? '保存中…' : '保存中转'}</button><button class="btn dan" data-act="relay-clear">清除中转</button></div>`;
+  else if (kind === 'password') box.innerHTML = `<label class="fld"><span>新管理员口令</span><input id="newPass" type="password" maxlength="256" placeholder="至少 8 位"></label><div class="acts"><button class="btn pri" data-act="password-submit">保存新口令</button></div>`;
+  else if (kind === 'qr') box.innerHTML = `<div class="qr" id="qrBox"></div><div class="codebox" style="margin-top:10px">${esc(S.qr.url || '')}</div><div class="acts" style="margin-top:10px"><button class="btn" data-act="copy" data-v="${esc(S.qr.url || '')}">复制链接</button></div>`;
+  else if (kind === 'server') box.innerHTML = serverForm(S.srvEdit || {});
+  else if (kind === 'person') box.innerHTML = personForm(S.personEdit || {});
+  else if (kind === 'sub') box.innerHTML = subscriptionView();
+  else box.innerHTML = '';
+  if (kind === 'qr' && S.qr.url) {
+    const target = $('#qrBox');
+    if (target && typeof qrcode === 'function') {
+      try { const qr = qrcode(0, 'M'); qr.addData(S.qr.url); qr.make(); target.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 }); } catch (_) { target.innerHTML = '<span class="hint">二维码生成失败，请复制链接</span>'; }
+    } else if (target) target.innerHTML = '<span class="hint">二维码组件未加载，请复制链接</span>';
+  }
+}
+function nodeByAccount(a) { return ((S.data && S.data.nodes) || []).find(n => n.account === a) || {}; }
+async function onClick(e) {
+  const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'tab') return setTab(el.dataset.t);
+  if (act === 'logout') { await post('api/auth/logout', {}, 'logout'); return clearSession(); }
+  if (act === 'theme') { const root = document.documentElement; root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light'; return; }
+  if (act === 'eye') { const p = $('#password'); if (p) p.type = p.type === 'password' ? 'text' : 'password'; return; }
+  if (act === 'retry') return load();
+  if (act === 'close-sheet') return closeSheet();
+  if (act === 'add') { S.add = { mode: 'api_key', slot: 'east', msg: '' }; return openSheet('add', '接入新号'); }
+  if (act === 'probe-all') { await post('api/probe', {}, 'probe-all'); return load(); }
+  if (act === 'probe') { await post('api/probe', { account: el.dataset.a }, 'p:' + el.dataset.a); return load(); }
+  if (act === 'redraw') { await post('api/redraw', { account: el.dataset.a, target: 'auto' }, 'redraw:' + el.dataset.a); return load(); }
+  if (act === 'redraw-batch') { await post('api/redraw-batch', {}, 'redraw-batch'); return load(); }
+  if (act === 'pin') { const n = nodeByAccount(el.dataset.a); await post('api/pin', { account: el.dataset.a, pinned: !n.pinned }, 'pin:' + el.dataset.a); return load(); }
+  if (act === 'detail') { S.detail = nodeByAccount(el.dataset.a); return openSheet('detail', '节点详情 · ' + el.dataset.a); }
+  if (act === 'verify') { S.verify = nodeByAccount(el.dataset.a); return openSheet('verify', '浏览器核验 · ' + el.dataset.a); }
+  if (act === 'relay') { S.relay = { uri: '', msg: '' }; return openSheet('relay', '前置加速'); }
+  if (act === 'password') return openSheet('password', '修改管理员口令');
+  if (act === 'sub-reset') { await post('api/sub-reset', {}, 'sub-reset'); return load(); }
+  if (act === 'copy') return copy(el.dataset.v);
+  if (act === 'pool-harvest') { await post('api/pool-harvest', { account: el.dataset.a || (S.data && S.data.draw_account) || 'pool', attempts: 20 }, 'pool-h'); return load(); }
+  if (act === 'pool-stop') { await post('api/pool-stop', {}, 'pool-s'); return load(); }
+  if (act === 'pool-activate') { await post('api/pool-activate', { id: Number(el.dataset.id) }, 'pool-a'); return load(); }
+  if (act === 'filter') { S.filter = el.dataset.t; return render(true); }
+  if (act === 'view') { S.view = el.dataset.t; try { localStorage.setItem('ur-view', S.view); } catch (_) {} return render(true); }
+  if (act === 'pick-toggle') {
+    const id = el.dataset.id; S.chosen = S.chosen.includes(id) ? S.chosen.filter(x => x !== id) : [...S.chosen, id]; S.dirty = true; return render(true);
+  }
+  if (act === 'portal-save') {
+    const udp = $('#portalUdp'); const body = { selected_ids: S.chosen, block_udp: udp ? !!udp.checked : true };
+    const res = await post('api/portal/selection', body, 'portal-save'); if (res) { S.dirty = false; toast('已保存'); load(); } return;
+  }
+  if (act === 'portal-reset') { const res = await post('api/portal/selection', { reset_token: true }, 'portal-reset'); if (res) { toast('订阅令牌已重置'); load(); } return; }
+  if (act === 'friend-sub-save') { const res = await post('api/friend-sub', { accounts: S.friendPicks }, 'friend-sub'); if (res) { S.sub = res; toast('分享链接已更新'); load(); } return; }
+  if (act === 'friend-sub-reset') { const res = await post('api/friend-sub', { reset: true }, 'friend-sub'); if (res) { S.sub = res; toast('分享令牌已重置'); load(); } return; }
+  if (act === 'friend-sub-revoke') { const res = await post('api/friend-sub', { revoke: true }, 'friend-sub'); if (res) { S.sub = res; toast('已撤销分享'); load(); } return; }
+  if (act === 'custom-rule-add') {
+    const dom = ($('#crDomain') || {}).value || '', tgt = ($('#crTarget') || {}).value || 'AI';
+    const res = await post('api/custom-rules', { action: 'add', domain: dom, target: tgt }, 'custom-rule'); if (res) { toast(res.message || '已添加'); load(); } return;
+  }
+  if (act === 'custom-rule-del') { const res = await post('api/custom-rules', { action: 'delete', domain: el.dataset.domain }, 'custom-rule'); if (res) { toast(res.message || '已删除'); load(); } return; }
+  if (act === 'server-check') { const res = await post('api/servers', { action: 'check' }, 'server-check'); if (res) { toast(res.message || '检测完成'); load(); } return; }
+  if (act === 'server-reset') { const res = await post('api/servers', { action: 'reset' }, 'server-reset'); if (res) { toast(res.message || '已恢复'); load(); } return; }
+  if (act === 'server-new') { S.srvEdit = {}; return openSheet('server', '添加服务器'); }
+  if (act === 'server-edit') { const s = (((S.data || {}).infra || {}).servers || []).find(x => x.id === el.dataset.id) || {}; S.srvEdit = s; return openSheet('server', '编辑服务器'); }
+  if (act === 'server-del') { const res = await post('api/servers', { action: 'delete', id: el.dataset.id }, 'server-del'); if (res) { toast('已删除'); load(); } return; }
+  if (act === 'server-submit') {
+    const id = el.dataset.id || '';
+    const body = { action: id ? 'edit' : 'add', id, name: ($('#sName') || {}).value || '', region: ($('#sRegion') || {}).value || '', spec: ($('#sSpec') || {}).value || '', usage: ($('#sUsage') || {}).value || '', console_url: ($('#sConsole') || {}).value || '', health_url: ($('#sHealth') || {}).value || '', warn: ($('#sWarn') || {}).value || '' };
+    const res = await post('api/servers', body, 'server-submit'); if (res) { closeSheet(); toast(res.message || '已保存'); load(); } return;
+  }
+  if (act === 'person-new') { S.personEdit = {}; return openSheet('person', '新建朋友账号'); }
+  if (act === 'person-edit') { const u = (S.users || []).find(x => String(x.id) === String(el.dataset.id)) || {}; S.personEdit = u; return openSheet('person', '编辑朋友账号'); }
+  if (act === 'person-del') { const res = await post('api/friends', { id: Number(el.dataset.id), delete: true }, 'person-del'); if (res) { toast('已删除'); load(); } return; }
+  if (act === 'person-reset') { const res = await post('api/friends', { id: Number(el.dataset.id), reset_token: true }, 'person-reset'); if (res) { toast('订阅令牌已重置'); load(); } return; }
+  if (act === 'person-submit') {
+    const id = el.dataset.id ? Number(el.dataset.id) : null;
+    const allowed = $$('[data-person-account]').filter(x => x.checked).map(x => x.value);
+    const body = { username: ($('#pUser') || {}).value || '', display_name: ($('#pDisplay') || {}).value || '', allowed_accounts: allowed, enabled: !!($('#pEnabled') || {}).checked, block_udp: !!($('#pUdp') || {}).checked };
+    const pass = ($('#pPass') || {}).value || ''; if (pass) body.password = pass; if (id) body.id = id;
+    const res = await post('api/friends', body, 'person-submit'); if (res) { closeSheet(); toast('已保存'); load(); } return;
+  }
+  if (act === 'qr') { S.qr = { title: el.dataset.title || '二维码', url: el.dataset.url || '' }; return openSheet('qr', S.qr.title); }
+  if (act === 'add-submit') {
+    const account = ($('#aAccount') || {}).value || '', slot = ($('#aSlot') || {}).value || 'east', mode = ($('#aMode') || {}).value || 'api_key', key = ($('#aKey') || {}).value || '', email = ($('#aEmail') || {}).value || '';
+    const body = { account, slot, email }; body[mode] = key;
+    const res = await post('api/add-account', body, 'add'); if (res) { closeSheet(); toast(res.message || '已接入'); load(); } return;
+  }
+  if (act === 'relay-save') {
+    const uri = ($('#relayUri') || {}).value || ''; const res = await post('api/relay', { uri }, 'relay'); if (res) { closeSheet(); toast(res.message || '已保存'); load(); } return;
+  }
+  if (act === 'relay-clear') { const res = await post('api/relay', { clear: true }, 'relay'); if (res) { closeSheet(); toast(res.message || '已清除'); load(); } return; }
+  if (act === 'password-submit') { const password = ($('#newPass') || {}).value || ''; const res = await post('api/auth/password', { password }, 'password'); if (res) { closeSheet(); toast('口令已更新'); } return; }
+  if (act === 'verify-submit') {
+    const body = { ip: ($('#vIp') || {}).value || '', fraud: Number(($('#vFraud') || {}).value), residential: !!($('#vRes') || {}).checked, broadcast: !!($('#vBroad') || {}).checked, note: ($('#vNote') || {}).value || '', account: el.dataset.a || undefined };
+    const res = await post('api/verify-ip', body, 'verify'); if (res) { closeSheet(); toast('核验已保存'); load(); } return;
+  }
+  if (act === 'verify-delete') { const res = await post('api/verify-ip', { ip: el.dataset.ip, delete: true, account: el.dataset.a || undefined }, 'verify'); if (res) { closeSheet(); toast('核验已删除'); load(); } return; }
+  if (act === 'redraw-submit') { const target = ($('#rTarget') || {}).value || 'auto'; const res = await post('api/redraw', { account: el.dataset.a, target }, 'redraw'); if (res) { closeSheet(); toast(res.message || '已开始重抽'); load(); } return; }
+  if (act === 'komari-save') { const res = await post('api/settings', { komari_url: ($('#komariUrl') || {}).value || '' }, 'komari'); if (res) { toast('已保存'); load(); } return; }
+}
+async function onChange(e) {
+  const el = e.target; if (!el) return;
+  if (el.id === 'sort') { S.sort = el.value; return render(true); }
+  if (el.id === 'logFilter') { S.logFilter = el.value; return render(true); }
+  if (el.dataset && el.dataset.act === 'auto') { await post('api/settings', { auto_redraw: !!el.checked }, 'auto'); return load(); }
+  if (el.dataset && el.dataset.act === 'headerAuth') { await post('api/settings', { use_header_auth: !!el.checked }, 'headerAuth'); return load(); }
+  if (el.dataset && el.dataset.act === 'blockUdp') { await post('api/settings', { block_udp: !!el.checked }, 'blockUdp'); return load(); }
+  if (el.dataset && el.dataset.friendPick !== undefined) {
+    const a = el.value; S.friendPicks = el.checked ? [...new Set([...(S.friendPicks || []), a])] : (S.friendPicks || []).filter(x => x !== a); return render(true);
+  }
+}
+function onInput(e) {
+  const el = e.target; if (!el) return;
+  if (el.id === 'query') { S.query = el.value; render(); }
+}
+async function onSubmit(e) {
+  const form = e.target;
+  if (!form || form.id !== 'login') return;
+  e.preventDefault();
+  const username = (($('#username') || {}).value || '').trim(), password = ($('#password') || {}).value || '';
+  const err = $('#loginError'); if (err) err.textContent = '';
+  try { await request('api/auth/login', { username, password }); await start(); }
+  catch (ex) { if (err) err.textContent = errText(ex); }
+}
+function boot() {
+  document.addEventListener('click', onClick);
+  document.addEventListener('change', onChange);
+  document.addEventListener('input', onInput);
+  document.addEventListener('submit', onSubmit);
+  start().catch(e => { const root = $('#root'); if (root) root.innerHTML = loginView(errText(e)); });
+}
+document.addEventListener('DOMContentLoaded', boot);
+setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.db
+*.db-*
+keys.json
+keys.json.tmp
+relay.json
+relay.json.tmp
+web_token
+web_token.*
+sub_token
+sub_token.*
+friend_token
+friend_token.*
+*.log
+tmp*/
