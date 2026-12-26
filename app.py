@@ -134,7 +134,8 @@ lock = threading.RLock()
 state = {
     'pool_stop': False, 'pool_progress': '', 'activating': False, 'harvesting': False,
     'rate_limit_until': 0.0, 'probe_running': False, 'last_probe': None, 'next_probe': None,
-    'redrawing': set(), 'progress': {},
+    'pool_started_at': None, 'activate_started_at': None, 'probe_started_at': None,
+    'redrawing': set(), 'progress': {}, 'progress_started': {},
     'komari': {'online': None, 'latency_ms': None, 'checked_at': None},
     'node_cert': {'domain': CERT_DOMAIN, 'expires_at': None, 'days_left': None, 'status': 'unknown'},
     'server_health': {},
@@ -1581,6 +1582,7 @@ def schedule_redraw(account, reason, target, slot=None):
         with lock:
             state['redrawing'].add(account)
             state['progress'][account] = '等待重抽'
+            state.setdefault('progress_started', {})[account] = time.time()
         try:
             threading.Thread(target=_reserved_redraw, args=(account, reason, target), daemon=True).start()
         except RuntimeError:
@@ -1597,6 +1599,7 @@ def _finish_redraw(account):
     with lock:
         state['redrawing'].discard(account)
         state['progress'].pop(account, None)
+        state.setdefault('progress_started', {}).pop(account, None)
 
 
 def redraw(account, reason='手动', target='auto'):
@@ -1608,6 +1611,7 @@ def redraw(account, reason='手动', target='auto'):
                 return False, '永久保留或已钉住，禁止重抽'
             with lock:
                 state['redrawing'].add(account)
+                state.setdefault('progress_started', {})[account] = time.time()
             return _redraw(account, reason, target)
     except ValueError as e:
         return False, str(e)
@@ -1867,6 +1871,8 @@ def pool_state():
         rows = [dict(r) for r in c.execute('select id,status from pool')]
     used = next((r['id'] for r in rows if r.get('status') == '使用中'), None)
     with lock:
+        pool_start = state.get('pool_started_at')
+        act_start = state.get('activate_started_at')
         return {
             'harvesting': bool(state.get('harvesting')),
             'activating': bool(state.get('activating')),
@@ -1878,6 +1884,10 @@ def pool_state():
             'count': len(rows),
             'used': sum(1 for r in rows if r.get('status') == '使用中'),
             'active_id': used,
+            'started_at': pool_start,
+            'elapsed_s': int(max(0, time.time() - pool_start)) if pool_start else None,
+            'activate_started_at': act_start,
+            'activate_elapsed_s': int(max(0, time.time() - act_start)) if act_start else None,
         }
 
 
@@ -1902,12 +1912,14 @@ def begin_pool_activation():
         if state.get('activating'):
             return False
         state['activating'] = True
+        state['activate_started_at'] = time.time()
         return True
 
 
 def end_pool_activation():
     with lock:
         state['activating'] = False
+        state['activate_started_at'] = None
 
 
 def start_pool_harvest(account, attempts=30, target='US', pause=8):
@@ -1924,17 +1936,22 @@ def start_pool_harvest(account, attempts=30, target='US', pause=8):
             return False, '抽卡任务正在进行中'
         state['harvesting'] = True
         state['pool_stop'] = False
+        state['pool_started_at'] = time.time()
     try:
         threading.Thread(target=pool_harvest, args=(account, attempts, target, pause), daemon=True).start()
     except RuntimeError:
         with lock:
             state['harvesting'] = False
+            state['pool_started_at'] = None
         return False, '无法启动抽卡线程'
     return True, '卡池抽卡已开始'
 
 
 def pool_harvest(account, attempts=30, target='US', pause=8):
     kept = 0
+    with lock:
+        if not state.get('pool_started_at'):
+            state['pool_started_at'] = time.time()
     try:
         if account == USE_ACCOUNT or account not in keys() or protected(account):
             set_pool_progress('抽卡号未接入或不可用', account)
@@ -2006,6 +2023,7 @@ def pool_harvest(account, attempts=30, target='US', pause=8):
     finally:
         with lock:
             state['harvesting'] = False
+            state['pool_started_at'] = None
 
 
 def _pool_activate(account, pool_id):
@@ -2042,6 +2060,7 @@ def _pool_activate(account, pool_id):
         with lock:
             state['redrawing'].add(account)
             state['progress'][account] = f"正在启用 {r['location_name']}…"
+            state.setdefault('progress_started', {})[account] = time.time()
         old_proxy = proxies_mem.get(account)
         old_meta = proxy_meta_from_info(account, old_proxy)
         old_good = False
@@ -2114,6 +2133,7 @@ def _pool_activate(account, pool_id):
         with lock:
             state['redrawing'].discard(account)
             state['progress'].pop(account, None)
+            state.setdefault('progress_started', {}).pop(account, None)
         guard.release()
         if restored:
             threading.Thread(target=probe_account, args=(account,), daemon=True).start()
@@ -2182,6 +2202,7 @@ def probe_all(only=None):
         if state['probe_running']:
             return
         state['probe_running'] = True
+        state['probe_started_at'] = time.time()
     try:
         accts = [a['account'] for a in all_accounts() if a['account'] != DRAW_ACCOUNT]
         with ThreadPoolExecutor(max_workers=12) as ex:
@@ -2198,6 +2219,7 @@ def probe_all(only=None):
     finally:
         with lock:
             state['probe_running'] = False
+            state['probe_started_at'] = None
 
 
 def auto_redraw_pass():
@@ -2308,6 +2330,7 @@ def build_state():
             p = proxies_mem.get(acct) or {}
             pending = acct in state['redrawing']
             prog = state['progress'].get(acct)
+            redraw_start = state.get('progress_started', {}).get(acct)
         rs = live_samples(acct, p)
         st, reason, streak = judge(acct, rs)
         if not p or (rs and rs[0]['client_id'] != p.get('client_id')):
@@ -2353,6 +2376,8 @@ def build_state():
             'cf_challenge': bool((last or {}).get('cf_challenge')), 'has_proxy': bool(p),
             'stability_pct': stats['same_ip_pct'], **stats,
             'reason': reason, 'redraw_progress': prog,
+            'redraw_started_at': redraw_start,
+            'redraw_elapsed_s': int(max(0, time.time() - redraw_start)) if redraw_start else None,
             'latency_ms': (last or {}).get('latency'), 'fail_streak': streak, 'exit': exit_, 'history': hist,
         })
     logs = event_log()
@@ -2389,6 +2414,12 @@ def build_state():
         'skipped': SKIPPED,
         'nodes': nodes, 'pool_progress': state.get('pool_progress', ''),
         'harvesting': bool(state.get('harvesting')), 'activating': bool(state.get('activating')),
+        'pool_started_at': state.get('pool_started_at'),
+        'pool_elapsed_s': int(max(0, time.time() - state['pool_started_at'])) if state.get('pool_started_at') else None,
+        'activate_started_at': state.get('activate_started_at'),
+        'activate_elapsed_s': int(max(0, time.time() - state['activate_started_at'])) if state.get('activate_started_at') else None,
+        'probe_started_at': state.get('probe_started_at'),
+        'probe_elapsed_s': int(max(0, time.time() - state['probe_started_at'])) if state.get('probe_started_at') else None,
         'pool_state': pool_state(),
         'use_account': USE_ACCOUNT, 'draw_account': DRAW_ACCOUNT,
         'redraw_log': logs,
@@ -3537,6 +3568,7 @@ class H(BaseHTTPRequestHandler):
                 if state.get('activating'):
                     return self.send(409, {'ok': False, 'message': '已有切换任务进行中，请稍候'})
                 state['activating'] = True
+                state['activate_started_at'] = time.time()
 
             def _activate_with_fallback(first_id):
                 try:
