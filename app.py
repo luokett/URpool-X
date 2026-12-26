@@ -2431,7 +2431,11 @@ DOMESTIC_DIRECT_DOMAINS = (
 AI_DOMAINS = {
     'AI': ('chatgpt.com', 'openai.com', 'oaistatic.com', 'oaiusercontent.com', 'sora.com',
            'gemini.google.com', 'aistudio.google.com', 'generativelanguage.googleapis.com',
-           'googleapis.com', 'accounts.google.com', 'labs.google'),
+           'googleapis.com', 'accounts.google.com', 'labs.google',
+           'claude.ai', 'anthropic.com', 'perplexity.ai', 'x.ai', 'grok.com', 'poe.com',
+           'copilot.microsoft.com', 'githubcopilot.com', 'chat.deepseek.com', 'deepseek.com',
+           'huggingface.co', 'hf.co', 'mistral.ai', 'cohere.com', 'character.ai',
+           'midjourney.com', 'runwayml.com', 'cursor.sh', 'cursor.com'),
 }
 CUSTOM_RULE_TARGETS = ('AI', '美东', 'DIRECT')
 _DOMAIN_RE = re.compile(r'^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$')
@@ -2695,6 +2699,30 @@ def friend_profile(shared_accounts, numbering=None):
     return nodes, groups
 
 
+def _direct_hosts():
+    hosts = set()
+    candidates = [PUBLIC_BASE, f'https://{CERT_DOMAIN}' if CERT_DOMAIN else '', DEFAULT_KOMARI_URL]
+    try:
+        candidates.append(setting('komari_url', DEFAULT_KOMARI_URL) or '')
+    except Exception:
+        pass
+    for raw in candidates:
+        try:
+            host = (urllib.parse.urlsplit(raw).hostname or '').strip().lower()
+        except Exception:
+            host = ''
+        if not host or host in ('localhost',):
+            continue
+        try:
+            ipaddress.ip_address(host)
+            continue
+        except ValueError:
+            pass
+        if '.' in host and re.fullmatch(r'[a-z0-9.-]+', host):
+            hosts.add(host)
+    return sorted(hosts)
+
+
 def clash_yaml(friend_account=None, *, block_udp=None, numbering=None):
     friend = friend_account is not None
     default = 'AI' if friend else '家宽'
@@ -2733,6 +2761,8 @@ def clash_yaml(friend_account=None, *, block_udp=None, numbering=None):
         for cr in get_custom_rules():
             rules.append(f'DOMAIN-SUFFIX,{cr["domain"]},{cr["target"]}')
     rules.extend(f'DOMAIN-SUFFIX,{dom},DIRECT' for dom in DOMESTIC_DIRECT_DOMAINS)
+    # Keep the console / monitoring host direct so a copied subscription works without manual rules.
+    rules.extend(f'DOMAIN-SUFFIX,{host},DIRECT' for host in _direct_hosts())
     if block_udp is None:
         block_udp = setting('block_udp', True)
     if block_udp:

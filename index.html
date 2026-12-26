@@ -89,7 +89,7 @@ label{display:block}
 
 /* login */
 .login{min-height:100vh;display:grid;place-items:center;padding:22px;position:relative;overflow:hidden}
-.login .mesh{position:absolute;inset:-20%;background:linear-gradient(rgba(34,245,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(34,245,255,.07) 1px,transparent 1px);background-size:44px 44px;transform:perspective(420px) rotateX(58deg) translateY(8%);mask-image:linear-gradient(transparent,#000 35%,#000 70%,transparent);animation:gridMove 12s linear infinite;pointer-events:none}
+.login .mesh{position:absolute;inset:-20%;background:linear-gradient(rgba(34,245,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(34,245,255,.07) 1px,transparent 1px);background-size:44px 44px;transform:perspective(420px) rotateX(58deg) translateY(8%);mask-image:linear-gradient(transparent,#000 35%,#000 70%,transparent);pointer-events:none}
 .login .glass{width:min(430px,100%);padding:26px;background:linear-gradient(180deg,rgba(16,22,42,.96),rgba(8,11,20,.98));border:2px solid var(--cyan);box-shadow:8px 8px 0 #000,0 0 40px rgba(34,245,255,.18);position:relative;z-index:1}
 .login .glass::before{content:"";position:absolute;inset:6px;border:1px dashed rgba(255,43,214,.35);pointer-events:none}
 .login h1{font-size:22px;line-height:1.25;margin:18px 0 6px;letter-spacing:.06em;text-transform:uppercase;text-shadow:2px 2px 0 #000,0 0 16px rgba(34,245,255,.45)}
@@ -115,7 +115,7 @@ aside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:
 .topline h1{margin:0;font-size:16px;letter-spacing:.08em;text-transform:uppercase;text-shadow:2px 2px 0 #000}
 :root[data-theme="light"] .topline h1{text-shadow:none}
 .sync{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;white-space:nowrap}
-.live{width:8px;height:8px;background:var(--green);box-shadow:0 0 8px var(--green);display:inline-block;animation:pulse 1.6s steps(2) infinite}
+.live{width:8px;height:8px;background:var(--green);box-shadow:0 0 8px var(--green);display:inline-block}
 .live.busy{background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
 .live.err{background:var(--red);box-shadow:0 0 8px var(--red)}
 .identity{margin-left:auto;display:flex;align-items:center;gap:7px;min-width:0}
@@ -180,7 +180,7 @@ aside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:
 .source{border:1px solid var(--magenta);color:var(--magenta);font-size:10px;padding:1px 5px}
 .status{display:inline-flex;align-items:center;gap:4px;font-size:11px;margin-left:auto;white-space:nowrap}
 .status i{width:7px;height:7px;background:currentColor;box-shadow:0 0 7px currentColor;display:inline-block}
-.status.g{color:var(--green)} .status.a{color:var(--yellow)} .status.r{color:var(--red)} .status.bl{color:var(--cyan);animation:pulse 1s steps(2) infinite}
+.status.g{color:var(--green)} .status.a{color:var(--yellow)} .status.r{color:var(--red)} .status.bl{color:var(--cyan)}
 .lineIp{display:flex;align-items:center;gap:10px;min-width:0}
 .address{display:inline-flex;align-items:center;gap:5px;background:transparent;border:0;padding:0;color:var(--cyan);font-size:13px;font-weight:700;overflow-wrap:anywhere;text-align:left}
 .address:hover{color:var(--yellow)}
@@ -239,8 +239,8 @@ td .quick{margin:0}
 .draw-stage.active .draw-card.c2{animation-delay:.18s}
 .draw-stage.active .draw-card.c3{animation-delay:.36s}
 .draw-stage.active .draw-orbit{animation-duration:2.2s;border-color:var(--yellow)}
-.draw-stage.active .draw-core{animation:corePulse .7s steps(2) infinite;background:var(--magenta);color:#fff}
-.draw-stage.activating .draw-core{animation:glitch .5s steps(2) infinite;background:var(--yellow)}
+.draw-stage.active .draw-core{background:var(--magenta);color:#fff}
+.draw-stage.activating .draw-core{background:var(--yellow)}
 .draw-stage.activating .draw-card{animation:pixelFlip .8s steps(4) infinite}
 .pool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .pool-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:13px;border:2px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));box-shadow:3px 3px 0 #000}
@@ -306,29 +306,15 @@ td .quick{margin:0}
 .hist-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;font-size:11px;padding:4px 6px;border:1px solid var(--line);background:var(--bg2)}
 .hist-row time{color:var(--dim)}
 
-/* animations */
+/* animations: only the draw-card pixel flip and loading/orbit spin; no text flicker or glitch */
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes pulse{50%{opacity:.35}}
-@keyframes gridMove{to{background-position:0 44px,44px 0}}
 @keyframes pixelFlip{
-  0%{transform:translate(-38px,-18px) rotate(-12deg) scale(1);filter:hue-rotate(0deg)}
-  25%{transform:translate(-38px,-18px) rotate(-12deg) scaleX(.1);filter:hue-rotate(90deg)}
-  50%{transform:translate(-38px,-18px) rotate(-12deg) scale(1);filter:hue-rotate(180deg)}
-  75%{transform:translate(-38px,-18px) rotate(-12deg) scaleX(.1);filter:hue-rotate(270deg)}
-  100%{transform:translate(-38px,-18px) rotate(-12deg) scale(1);filter:hue-rotate(360deg)}
+  0%{transform:translate(-38px,-18px) rotate(-12deg) scaleX(1)}
+  25%{transform:translate(-38px,-18px) rotate(-12deg) scaleX(.12)}
+  50%{transform:translate(-38px,-18px) rotate(-12deg) scaleX(1)}
+  75%{transform:translate(-38px,-18px) rotate(-12deg) scaleX(.12)}
+  100%{transform:translate(-38px,-18px) rotate(-12deg) scaleX(1)}
 }
-@keyframes corePulse{50%{transform:scale(1.12);box-shadow:0 0 22px var(--magenta)}}
-@keyframes glitch{
-  0%,100%{transform:translate(0)}
-  20%{transform:translate(-2px,1px);filter:hue-rotate(60deg)}
-  40%{transform:translate(2px,-1px);filter:hue-rotate(180deg)}
-  60%{transform:translate(-1px,-2px);filter:hue-rotate(280deg)}
-  80%{transform:translate(1px,2px);filter:hue-rotate(340deg)}
-}
-.glitch{position:relative}
-.glitch::before,.glitch::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;overflow:hidden;pointer-events:none}
-.glitch::before{color:var(--magenta);transform:translate(2px,-1px);clip-path:inset(0 0 55% 0);opacity:.7;animation:glitch 2.4s steps(2) infinite}
-.glitch::after{color:var(--cyan);transform:translate(-2px,1px);clip-path:inset(55% 0 0 0);opacity:.7;animation:glitch 3.1s steps(2) infinite reverse}
 
 @media(max-width:1000px){
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -415,7 +401,7 @@ function brand() {
 function loginView(message = '') {
   return `<main class="login"><div class="mesh"></div><form id="login" method="post" class="glass">
     ${brand()}
-    <h1 class="glitch" data-text="家宽节点控制台">家宽节点控制台</h1>
+    <h1>家宽节点控制台</h1>
     <p>双账号卡池 · 自动补池轮替 · Clash 托管订阅</p>
     <label class="fld"><span>账号</span><input id="username" name="username" autocomplete="username" placeholder="管理员填 admin 或留空 · 朋友填用户名" autocapitalize="none" maxlength="40"></label>
     <label class="fld"><span>口令</span><div class="password"><input id="password" name="password" autocomplete="current-password" type="password" required maxlength="256" placeholder="输入登录口令"><button type="button" data-act="eye" aria-label="显示或隐藏口令">${I.eye}</button></div></label>
@@ -603,7 +589,7 @@ function poolView() {
   const activeId = ps.active_id;
   const head = `<div class="pool-hero">
     <div class="pool-head">
-      <h2 class="pool-title glitch" data-text="${harvesting ? '正在抽卡…' : activating ? '正在切换节点…' : '卡池抽卡'}">${harvesting ? '正在抽卡…' : activating ? '正在切换节点…' : '卡池抽卡'}</h2>
+      <h2 class="pool-title">${harvesting ? '正在抽卡…' : activating ? '正在切换节点…' : '卡池抽卡'}</h2>
       <div class="pool-sub">${esc(prog || '暂无抽卡进度')} · 已用 ${used}/${P.length}${activeId ? ` · 当前 #${esc(activeId)}` : ''}</div>
       <div class="pool-bar"><i style="width:${pctVal}%"></i></div>
       <div class="pool-stats">
@@ -677,7 +663,7 @@ function render(force) {
     const focused = document.activeElement && document.activeElement.id === 'query', pos = focused ? $('#query').selectionStart : 0;
     box.innerHTML = overview(S.data);
     if (focused) { $('#query').focus({ preventScroll: true }); $('#query').setSelectionRange(pos, pos); }
-  } else if (S.tab === 'friends') box.innerHTML = friendAdminView();
+  } else if (S.tab === 'friends') box.innerHTML = subscriptionView() + friendAdminView();
   else if (S.tab === 'pool') box.innerHTML = poolView();
   else if (S.tab === 'events') box.innerHTML = eventsView();
   else if (S.tab === 'infra') { if (!S.kEdit) { box.innerHTML = '<div id="pInfra"></div>' + settingsView(); renderInfra(); } }
@@ -834,16 +820,17 @@ function personForm(u) {
 }
 function friendAdminView() {
   const users = S.users || [];
+  const shareable = ((S.data && S.data.nodes) || []).filter(n => n.shareable !== false && !n.locked && n.slot !== 'east');
   return `<div class="grid2">
     <section class="card"><div class="sectionbar"><h2>朋友账号</h2><button class="btn sm pri" data-act="person-new">${icon('plus', 14)}新建朋友</button></div>
       ${users.length ? `<div class="log">${users.map(u => `<div class="log-row"><div class="log-main"><b>${esc(u.username)}</b> ${esc(u.display_name || '')}<small>${u.restricted ? '授权：' + esc((u.allowed_accounts || []).join('、') || '无') : '全部可分享节点'} · ${u.enabled ? '启用' : '停用'}</small></div><span class="acts"><button class="btn sm" data-act="person-edit" data-id="${esc(u.id)}">编辑</button><button class="btn sm" data-act="qr" data-url="${esc(u.sub_url || '')}" data-title="${esc(u.username)} 的订阅">二维码</button></span></div>`).join('')}</div>` : '<div class="empty"><p>还没有朋友账号</p></div>'}
       <div class="hint" style="margin-top:10px">朋友登录地址：<span class="mono">${esc(S.loginUrl || (mount() + ''))}</span></div>
     </section>
-    <section class="card"><div class="sectionbar"><h2>快捷分享</h2></div>
-      <div class="hint">把可分享节点打包成固定订阅链接；美东与锁定节点永远不会进入分享。</div>
-      <div class="fld"><span>选择分享账号</span><div>${((S.data && S.data.nodes) || []).filter(n => n.shareable !== false && !n.locked && n.slot !== 'east').map(n => `<label class="check"><input type="checkbox" data-friend-pick value="${esc(n.account)}" ${(S.friendPicks || []).includes(n.account) ? 'checked' : ''}> ${esc(n.account)} · ${esc(n.slot_label || n.slot)}</label>`).join('') || '<span class="hint">暂无可分享节点</span>'}</div></div>
+    <section class="card"><div class="sectionbar"><h2>朋友分享账号</h2></div>
+      <div class="hint">勾选要放进朋友分享链接的账号；美东与锁定节点永远不会进入分享。</div>
+      <div class="fld"><span>选择分享账号</span><div>${shareable.map(n => `<label class="check"><input type="checkbox" data-friend-pick value="${esc(n.account)}" ${(S.friendPicks || []).includes(n.account) ? 'checked' : ''}> ${esc(n.account)} · ${esc(n.slot_label || n.slot)}</label>`).join('') || '<span class="hint">暂无可分享节点</span>'}</div></div>
       <div class="acts"><button class="btn pri" data-act="friend-sub-save">${isPending('friend-sub') ? '保存中…' : '生成 / 更新分享链接'}</button><button class="btn" data-act="friend-sub-reset" ${isPending('friend-sub') ? 'disabled' : ''}>重置分享令牌</button><button class="btn dan" data-act="friend-sub-revoke" ${isPending('friend-sub') ? 'disabled' : ''}>撤销分享</button></div>
-      ${S.sub && S.sub.friend_url ? `<div class="fld"><span>当前分享链接</span><div class="suburl"><div class="codebox">${esc(S.sub.friend_url)}</div><button class="btn sm" data-act="copy" data-v="${esc(S.sub.friend_url)}">复制</button><button class="btn sm" data-act="qr" data-url="${esc(S.sub.friend_url)}" data-title="朋友分享订阅">二维码</button></div></div>` : '<div class="hint" style="margin-top:10px">尚未生成分享链接</div>'}
+      <div class="hint" style="margin-top:10px">分享链接固定显示在上方「朋友分享」卡片中，复制一次即可，客户端会自动更新。</div>
     </section>
   </div>`;
 }
@@ -854,17 +841,24 @@ function subscriptionView() {
   const friendUrl = sub.friend_url || '';
   const custom = rules.custom_rules || [];
   return `<div class="grid2">
-    <section class="card"><div class="sectionbar"><h2>快捷分享</h2></div>
-      <div class="hint">个人订阅链接固定，内容随节点更新；请勿公开，泄露后立即重置。</div>
-      <div class="fld"><span>我的订阅链接</span><div class="suburl"><div class="codebox">${esc(url || '尚未生成')}</div>${url ? `<button class="btn sm" data-act="copy" data-v="${esc(url)}">复制</button><button class="btn sm" data-act="qr" data-url="${esc(url)}" data-title="我的订阅">二维码</button><a class="btn sm" href="${esc(url)}?download=1">下载 YAML</a>` : ''}</div></div>
-      <div class="acts"><button class="btn" data-act="sub-reset" ${isPending('sub-reset') ? 'disabled' : ''}>${isPending('sub-reset') ? '重置中…' : '重置本人订阅'}</button></div>
+    <section class="card" style="grid-column:1/-1"><div class="sectionbar"><h2>我的订阅（自用）</h2><span class="badge ok">快捷分享</span></div>
+      <div class="hint">链接固定不变，客户端会自动更新，无需重复复制。复制链接即可导入 FlClash / Clash Verge Rev；订阅规则已内置控制台域名直连、国内直连、AI 分流与 UDP 屏蔽。</div>
+      <div class="fld"><span>固定订阅链接</span><div class="suburl"><div class="codebox">${esc(url || '尚未生成')}</div>${url ? `<button class="btn pri sm" data-act="copy" data-v="${esc(url)}">复制链接</button><button class="btn sm" data-act="qr" data-url="${esc(url)}" data-title="我的订阅">二维码</button><a class="btn sm" href="${esc(url)}?download=1">下载 YAML</a>` : ''}</div></div>
+      <div class="acts"><button class="btn" data-act="sub-reset" ${isPending('sub-reset') ? 'disabled' : ''}>${isPending('sub-reset') ? '重置中…' : '重置本人订阅'}</button><span class="hint">仅重置时链接才会变化</span></div>
       <div class="line" style="margin-top:8px"><div>请求头鉴权 <code>headerAuth</code><small>${rules.use_header_auth ? '已开启：代理域名走 headerAuth，隐藏子域名令牌' : '未开启：使用子域名令牌'}</small></div><label class="sw"><input type="checkbox" data-act="headerAuth" ${rules.use_header_auth ? 'checked' : ''}><i></i></label></div>
       <div class="line"><div>屏蔽 UDP 443/3478/19302<small>防止 QUIC / STUN 绕过代理</small></div><label class="sw"><input type="checkbox" data-act="blockUdp" ${rules.block_udp !== false ? 'checked' : ''}><i></i></label></div>
     </section>
     <section class="card"><div class="sectionbar"><h2>朋友分享</h2></div>
-      <div class="hint">分享链接只包含非美东、非锁定节点；可随时重置或撤销。</div>
-      <div class="fld"><span>当前分享链接</span><div class="suburl"><div class="codebox">${esc(friendUrl || '尚未生成')}</div>${friendUrl ? `<button class="btn sm" data-act="copy" data-v="${esc(friendUrl)}">复制</button><a class="btn sm" href="${esc(friendUrl)}?download=1">下载 YAML</a>` : ''}</div></div>
+      <div class="hint">朋友分享链接固定不变，只包含非美东、非锁定节点；复制一次即可，客户端会自动更新。</div>
+      <div class="fld"><span>固定分享链接</span><div class="suburl"><div class="codebox">${esc(friendUrl || '尚未生成')}</div>${friendUrl ? `<button class="btn sm" data-act="copy" data-v="${esc(friendUrl)}">复制链接</button><button class="btn sm" data-act="qr" data-url="${esc(friendUrl)}" data-title="朋友分享订阅">二维码</button><a class="btn sm" href="${esc(friendUrl)}?download=1">下载 YAML</a>` : ''}</div></div>
       <div class="acts"><button class="btn" data-act="friend-sub-reset" ${isPending('friend-sub') ? 'disabled' : ''}>重置分享令牌</button><button class="btn dan" data-act="friend-sub-revoke" ${isPending('friend-sub') ? 'disabled' : ''}>撤销分享</button></div>
+    </section>
+    <section class="card"><div class="sectionbar"><h2>订阅使用说明</h2></div>
+      <div class="log">
+        <div class="log-row"><div class="log-main"><b>FlClash</b><small>配置 → 订阅 → 新建 → 粘贴固定链接 → 更新。</small></div></div>
+        <div class="log-row"><div class="log-main"><b>Clash Verge Rev</b><small>订阅 → 新建 → 粘贴固定链接 → 导入 → 选择节点。</small></div></div>
+        <div class="log-row"><div class="log-main"><b>自动更新</b><small>链接固定不变，客户端每 1 小时自动更新，无需重复复制。</small></div></div>
+      </div>
     </section>
     <section class="card" style="grid-column:1/-1"><div class="sectionbar"><h2>自定义分流规则</h2></div>
       <div class="hint">域名后缀规则会写入本人订阅，朋友订阅不会包含。</div>
@@ -920,7 +914,7 @@ function pickView() {
   const subUrl = d.sub_url || '';
   return `<div class="grid2">
     <section class="card" style="grid-column:1/-1"><div class="sectionbar"><h2>节点挑选</h2><span class="hint">已选 ${chosen.length}/${nodes.length}</span></div>
-      <div class="hint" style="margin-bottom:10px">勾选要写入订阅的节点，保存后客户端刷新订阅即可生效。</div>
+      <div class="hint" style="margin-bottom:10px">勾选要写入订阅的节点，保存后客户端刷新订阅即可生效；订阅链接固定不变，无需重复复制。</div>
       ${nodes.length ? `<div class="nodegrid">${nodes.map(n => {
         const on = chosen.includes(n.id);
         return `<article class="card node compact ${on ? 'gold' : ''}">
@@ -939,7 +933,7 @@ function guideView() {
   const d = S.data || {}, subUrl = d.sub_url || '';
   return `<div class="grid2">
     <section class="card"><div class="sectionbar"><h2>我的订阅</h2></div>
-      <div class="fld"><span>订阅链接</span><div class="suburl"><div class="codebox">${esc(subUrl || '尚未生成')}</div>${subUrl ? `<button class="btn sm" data-act="copy" data-v="${esc(subUrl)}">复制</button><a class="btn sm" href="${esc(subUrl)}?download=1">下载 YAML</a>` : ''}</div></div>
+      <div class="hint" style="margin-bottom:8px">链接固定不变，客户端会自动更新，无需重复复制；复制一次即可导入客户端。</div><div class="fld"><span>固定订阅链接</span><div class="suburl"><div class="codebox">${esc(subUrl || '尚未生成')}</div>${subUrl ? `<button class="btn pri sm" data-act="copy" data-v="${esc(subUrl)}">复制链接</button><a class="btn sm" href="${esc(subUrl)}?download=1">下载 YAML</a>` : ''}</div></div>
       <div class="line"><div>屏蔽 UDP 443/3478/19302<small>防止 QUIC / STUN 绕过代理</small></div><label class="sw"><input id="portalUdp" type="checkbox" ${d.block_udp !== false ? 'checked' : ''}><i></i></label></div>
       <div class="acts"><button class="btn pri" data-act="portal-save">保存设置</button><button class="btn dan" data-act="portal-reset" id="portal-reset">重置订阅令牌</button></div>
     </section>
@@ -947,7 +941,7 @@ function guideView() {
       <div class="log">
         <div class="log-row"><div class="log-main"><b>FlClash</b><small>配置 → 订阅 → 新建 → 粘贴订阅链接 → 更新。</small></div></div>
         <div class="log-row"><div class="log-main"><b>Clash Verge Rev</b><small>订阅 → 新建 → 粘贴链接 → 导入 → 选择节点。</small></div></div>
-        <div class="log-row"><div class="log-main"><b>规则提示</b><small>控制台域名请设为直连，避免代理绕圈；订阅每 1 小时自动更新。</small></div></div>
+        <div class="log-row"><div class="log-main"><b>规则提示</b><small>订阅已内置控制台域名直连、国内直连、AI 分流与 UDP 屏蔽；每 1 小时自动更新。</small></div></div>
       </div>
     </section>
   </div>`;
