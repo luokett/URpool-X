@@ -1,6 +1,6 @@
 # URpool-X
 
-![URpool-X 横幅](assets/banner.webp)
+![URpool-X 横幅](assets/banner.png)
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
