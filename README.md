@@ -49,7 +49,7 @@ URpool-X 帮你自动把这些节点抽出来、测速、筛选、入库，再�
 URpool-X 是 Python 单文件程序，直接跑就行：
 
 ```
-python3 urpoolx.py
+python3 app.py
 ```
 
 按下方环境变量配置好路径、监听地址即可。用 systemd / Docker / 宝塔 / screen 挂后台都行。
@@ -67,14 +67,14 @@ python3 urpoolx.py
 | 变量 | 说明 | 示例 |
 | --- | --- | --- |
 | `URNODE_HOME` | 数据目录（配置、卡池、日志） | `/opt/urpoolx` |
-| `BIND` | 监听地址 | `0.0.0.0` |
-| `PORT` | 监听端口 | `8080` |
-| `PUBLIC` | 对外访问地址，用于生成订阅链接 | `https://pool.example.com` |
+| `URNODE_BIND` | 监听地址 | `0.0.0.0` |
+| `URNODE_PORT` | 监听端口 | `8080` |
+| `URNODE_PUBLIC` | 对外访问地址，用于生成订阅链接 | `https://pool.example.com` |
 
 例：
 
 ```
-URNODE_HOME=/opt/urpoolx BIND=0.0.0.0 PORT=8080 PUBLIC=https://pool.example.com python3 urpoolx.py
+URNODE_HOME=/opt/urpoolx URNODE_BIND=0.0.0.0 URNODE_PORT=8080 URNODE_PUBLIC=https://pool.example.com python3 app.py
 ```
 
 ---
