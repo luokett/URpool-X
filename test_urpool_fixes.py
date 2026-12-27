@@ -97,16 +97,22 @@ class Fixes(unittest.TestCase):
             return cur.lastrowid
 
     def test_subscription_valid_and_http_content_length(self):
+        self.proxies['google'] = dict(server='google.invalid', port=8080, client_id='cid-google',
+                                      all_client_ids=['cid-google'], host='edge.invalid',
+                                      url='https://google.invalid:8080', location_name='google')
         self.record('google', ip='192.0.2.1')
         self.record('pool', ip='192.0.2.2')
         raw = app.clash_yaml()
         cfg = yaml.safe_load(raw)
         self.assertEqual(cfg['profile-update-interval'], 1)
         groups = {g['name']: g for g in cfg['proxy-groups']}
-        for name in ('美东', '美东自动热备', 'AI', 'AI自动选', '家宽', '家宽自动'):
-            self.assertIn(name, groups)
+        self.assertEqual(len(cfg['proxies']), 1)
+        self.assertEqual(list(groups), ['代理'])
+        node_name = cfg['proxies'][0]['name']
+        self.assertEqual(groups['代理']['proxies'], [node_name])
+        self.assertEqual(cfg['rules'][-1], 'MATCH,代理')
         for ns in cfg['dns']['nameserver']:
-            self.assertIn(ns.split('#')[-1], groups)
+            self.assertEqual(ns.split('#')[-1], '代理')
         token = app.sub_token()
         code, body = self.request(f'/s/{token}/sub.yaml')
         self.assertEqual(code, 200)

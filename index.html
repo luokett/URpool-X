@@ -985,14 +985,14 @@ function subscriptionView() {
   const custom = rules.custom_rules || [];
   return `<div class="grid2">
     <section class="card" style="grid-column:1/-1"><div class="sectionbar"><h2>我的订阅（自用）</h2><span class="badge ok">快捷分享</span></div>
-      <div class="hint">链接固定不变，客户端会自动更新，无需重复复制。复制链接即可导入 FlClash / Clash Verge Rev；订阅规则已内置控制台域名直连、国内直连、AI 分流与 UDP 屏蔽。</div>
+      <div class="hint">链接固定不变，客户端会自动更新，无需重复复制。复制链接即可导入 FlClash / Clash Verge Rev；订阅只保留当前最优节点与一个代理组，非直连流量统一走该组，并内置控制台域名直连、国内直连与 UDP 屏蔽。</div>
       <div class="fld"><span>固定订阅链接</span><div class="suburl"><div class="codebox">${esc(url || '尚未生成')}</div>${url ? `<button class="btn pri sm" data-act="copy" data-v="${esc(url)}">复制链接</button><button class="btn sm" data-act="qr" data-url="${esc(url)}" data-title="我的订阅">二维码</button><a class="btn sm" href="${esc(url)}?download=1">下载 YAML</a>` : ''}</div></div>
       <div class="acts"><button class="btn ${isPending('sub-reset') ? 'loading' : ''}" data-act="sub-reset" ${isPending('sub-reset') ? 'disabled' : ''}>${isPending('sub-reset') ? '重置中…' : '重置本人订阅'}</button><span class="hint">仅重置时链接才会变化</span></div>
       <div class="line" style="margin-top:8px"><div>请求头鉴权 <code>headerAuth</code><small>${rules.use_header_auth ? '已开启：代理域名走 headerAuth，隐藏子域名令牌' : '未开启：使用子域名令牌'}</small></div><label class="sw"><input type="checkbox" data-act="headerAuth" ${rules.use_header_auth ? 'checked' : ''} ${isPending('headerAuth') ? 'disabled' : ''}><i></i></label></div>
       <div class="line"><div>屏蔽 UDP 443/3478/19302<small>防止 QUIC / STUN 绕过代理</small></div><label class="sw"><input type="checkbox" data-act="blockUdp" ${rules.block_udp !== false ? 'checked' : ''} ${isPending('blockUdp') ? 'disabled' : ''}><i></i></label></div>
     </section>
     <section class="card"><div class="sectionbar"><h2>朋友分享</h2></div>
-      <div class="hint">朋友分享链接固定不变，只包含非美东、非锁定节点；复制一次即可，客户端会自动更新。</div>
+      <div class="hint">朋友分享链接固定不变，只包含一个当前最优的可分享节点与一个代理组；复制一次即可，客户端会自动更新。</div>
       <div class="fld"><span>固定分享链接</span><div class="suburl"><div class="codebox">${esc(friendUrl || '尚未生成')}</div>${friendUrl ? `<button class="btn sm" data-act="copy" data-v="${esc(friendUrl)}">复制链接</button><button class="btn sm" data-act="qr" data-url="${esc(friendUrl)}" data-title="朋友分享订阅">二维码</button><a class="btn sm" href="${esc(friendUrl)}?download=1">下载 YAML</a>` : ''}</div></div>
       <div class="acts"><button class="btn ${isPending('friend-sub') ? 'loading' : ''}" data-act="friend-sub-reset" ${isPending('friend-sub') ? 'disabled' : ''}>重置分享令牌</button><button class="btn dan ${isPending('friend-sub') ? 'loading' : ''}" data-act="friend-sub-revoke" ${isPending('friend-sub') ? 'disabled' : ''}>撤销分享</button></div>
     </section>
@@ -1005,7 +1005,7 @@ function subscriptionView() {
     </section>
     <section class="card" style="grid-column:1/-1"><div class="sectionbar"><h2>自定义分流规则</h2></div>
       <div class="hint">域名后缀规则会写入本人订阅，朋友订阅不会包含。</div>
-      <div class="formrow"><label class="fld"><span>域名</span><input id="crDomain" placeholder="example.com"></label><label class="fld"><span>目标</span><select id="crTarget"><option value="AI">AI</option><option value="美东">美东</option><option value="DIRECT">DIRECT</option></select></label></div>
+      <div class="formrow"><label class="fld"><span>域名</span><input id="crDomain" placeholder="example.com"></label><label class="fld"><span>目标</span><select id="crTarget"><option value="代理">代理</option><option value="DIRECT">DIRECT</option></select></label></div>
       <div class="acts"><button class="btn pri ${isPending('custom-rule') ? 'loading' : ''}" data-act="custom-rule-add" ${isPending('custom-rule') ? 'disabled' : ''}>${isPending('custom-rule') ? '保存中…' : '添加规则'}</button></div>
       <div style="margin-top:10px">${custom.length ? custom.map(r => `<div class="log-row"><div class="log-main"><b>${esc(r.domain)}</b> → ${esc(r.target)}</div><button class="btn sm dan ${isPending('custom-rule') ? 'loading' : ''}" data-act="custom-rule-del" data-domain="${esc(r.domain)}" ${isPending('custom-rule') ? 'disabled' : ''}>删除</button></div>`).join('') : '<div class="hint">暂无自定义规则</div>'}</div>
     </section>
@@ -1057,7 +1057,7 @@ function pickView() {
   const subUrl = d.sub_url || '';
   return `<div class="grid2">
     <section class="card" style="grid-column:1/-1"><div class="sectionbar"><h2>节点挑选</h2><span class="hint">已选 ${chosen.length}/${nodes.length}</span></div>
-      <div class="hint" style="margin-bottom:10px">勾选要写入订阅的节点，保存后客户端刷新订阅即可生效；订阅链接固定不变，无需重复复制。</div>
+      <div class="hint" style="margin-bottom:10px">勾选授权节点；订阅会从中自动选择当前最优的一个节点，保存后客户端刷新订阅即可生效；订阅链接固定不变，无需重复复制。</div>
       ${nodes.length ? `<div class="nodegrid">${nodes.map(n => {
         const on = chosen.includes(n.id);
         return `<article class="card node compact ${on ? 'gold' : ''}">
@@ -1084,7 +1084,7 @@ function guideView() {
       <div class="log">
         <div class="log-row"><div class="log-main"><b>FlClash</b><small>配置 → 订阅 → 新建 → 粘贴订阅链接 → 更新。</small></div></div>
         <div class="log-row"><div class="log-main"><b>Clash Verge Rev</b><small>订阅 → 新建 → 粘贴链接 → 导入 → 选择节点。</small></div></div>
-        <div class="log-row"><div class="log-main"><b>规则提示</b><small>订阅已内置控制台域名直连、国内直连、AI 分流与 UDP 屏蔽；每 1 小时自动更新。</small></div></div>
+        <div class="log-row"><div class="log-main"><b>规则提示</b><small>订阅只保留一个当前最优节点与一个代理组，非直连流量统一走该组；已内置控制台域名直连、国内直连与 UDP 屏蔽，每 1 小时自动更新。</small></div></div>
       </div>
     </section>
   </div>`;
@@ -1167,7 +1167,7 @@ async function onClick(e) {
   if (act === 'friend-sub-reset') { const res = await post('api/friend-sub', { reset: true }, 'friend-sub'); if (res) { S.sub = res; toast('分享令牌已重置'); load(); } return; }
   if (act === 'friend-sub-revoke') { const res = await post('api/friend-sub', { revoke: true }, 'friend-sub'); if (res) { S.sub = res; toast('已撤销分享'); load(); } return; }
   if (act === 'custom-rule-add') {
-    const dom = ($('#crDomain') || {}).value || '', tgt = ($('#crTarget') || {}).value || 'AI';
+    const dom = ($('#crDomain') || {}).value || '', tgt = ($('#crTarget') || {}).value || '代理';
     const res = await post('api/custom-rules', { action: 'add', domain: dom, target: tgt }, 'custom-rule'); if (res) { toast(res.message || '已添加'); load(); } return;
   }
   if (act === 'custom-rule-del') { const res = await post('api/custom-rules', { action: 'delete', domain: el.dataset.domain }, 'custom-rule'); if (res) { toast(res.message || '已删除'); load(); } return; }

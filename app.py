@@ -2440,6 +2440,7 @@ REGION_GROUPS = {'hk': '香港 HK', 'tw': '台湾 TW', 'sg': '新加坡 SG',
 SLOT_SHORT = {'east': '美东', 'ca': '加州', 'hk': '香港', 'tw': '台湾',
               'sg': '新加坡', 'jp': '日本', 'tr': '土耳其',
               'fr': '法国', 'au': '澳洲', 'gb': '英国', 'nl': '荷兰', 'general': '家宽'}
+PROXY_GROUP = '代理'
 DOMESTIC_DIRECT_PROCESSES = (
     'douyin.exe', 'douyin_tray.exe', 'Douyin.exe', 'WeChat.exe', 'Weixin.exe', 'QQ.exe',
     'baidunetdisk.exe', 'Thunder.exe', 'CloudMusic.exe', 'QQMusic.exe', 'DingTalk.exe', 'Feishu.exe',
@@ -2468,7 +2469,7 @@ AI_DOMAINS = {
            'huggingface.co', 'hf.co', 'mistral.ai', 'cohere.com', 'character.ai',
            'midjourney.com', 'runwayml.com', 'cursor.sh', 'cursor.com'),
 }
-CUSTOM_RULE_TARGETS = ('AI', '美东', 'DIRECT')
+CUSTOM_RULE_TARGETS = ('AI', '美东', '代理', 'DIRECT')
 _DOMAIN_RE = re.compile(r'^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$')
 
 
@@ -2495,6 +2496,7 @@ def get_custom_rules():
         t = item.get('target')
         if t not in CUSTOM_RULE_TARGETS:
             continue
+        t = 'DIRECT' if t == 'DIRECT' else PROXY_GROUP
         try:
             d = normalize_domain(item.get('domain'))
         except ValueError:
@@ -2570,10 +2572,38 @@ def node_base_name(acct, slot, last, lastok, locked=False, offline=False, anonym
     return f'{prefix}{reg}·{pure} {acct}' + (' [离线]' if offline else '')
 
 
+def _subscription_item(acct, slot, p, header_auth, *, locked=False, pinned=False,
+                       anonymous_idx=None, order=0):
+    rs = live_samples(acct, p)
+    last = rs[0] if rs and rs[0]['client_id'] == p.get('client_id') else {}
+    lastok = next((r for r in rs if r.get('ok')), None)
+    stats = stability_stats(rs)
+    offline = stats['availability_pct'] == 0 or (
+        len(rs) >= DOWN_STREAK and all(not r['ok'] for r in rs[:DOWN_STREAK]))
+    qualified = bool(not offline and last.get('qualified') and has_verified_score(last))
+    latency = stats['warm_p95_ms'] or stats['warm_p50_ms'] or last.get('latency') or 99999
+    base = node_base_name(acct, slot, last, lastok, locked=locked, offline=offline,
+                          anonymous_idx=anonymous_idx)
+    return dict(account=acct, slot=slot, name=base + '-D', proxy=p, offline=offline,
+                online=bool(last.get('ok')), qualified=qualified, retained=locked or pinned,
+                changes=stats['ip_changes'], fraud=last.get('fraud') if qualified else 101,
+                latency=latency, order=order)
+
+
+def _pick_subscription_item(items, prefer=None):
+    online = [x for x in items if not x['offline'] and x['online']]
+    pool = online or [x for x in items if not x['offline']] or items
+    if prefer:
+        for x in pool:
+            if x['account'] == prefer:
+                return x
+    return min(pool, key=lambda x: (not x['qualified'], x['latency'], x['changes'], x['fraud'],
+                                    not x['retained'], x['order'], x['name']))
+
+
 def owner_profile():
-    relays = load_relays()
-    pinned, nodes, items = pinned_set(), [], []
     header_auth = setting('use_header_auth', False)
+    pinned = pinned_set()
     for a in all_accounts():
         if a['account'] != DRAW_ACCOUNT and a['account'] not in proxies_mem:
             try:
@@ -2583,75 +2613,21 @@ def owner_profile():
     with lock:
         active = dict(proxies_mem)
         busy = set(state['redrawing'])
-    for a in all_accounts():
+    items = []
+    for order, a in enumerate(all_accounts()):
         acct, slot = a['account'], a['slot']
         if acct == DRAW_ACCOUNT:
             continue
         p = active.get(acct)
         if not p or acct in busy:
             continue
-        rs = live_samples(acct, p)
-        last = rs[0] if rs and rs[0]['client_id'] == p.get('client_id') else {}
-        lastok = next((r for r in rs if r.get('ok')), None)
-        stats = stability_stats(rs)
-        offline = stats['availability_pct'] == 0 or (
-            len(rs) >= DOWN_STREAK and all(not r['ok'] for r in rs[:DOWN_STREAK]))
-        qualified = bool(not offline and last.get('qualified') and has_verified_score(last))
-        east = slot == 'east' and qualified and strict_east(last)
-        latency = stats['warm_p95_ms'] or stats['warm_p50_ms'] or last.get('latency') or 99999
-        base = node_base_name(acct, slot, last, lastok, locked=acct in LOCKED, offline=offline)
-        names = [base + '-D']
-        nodes.append(ur_node(names[0], p, header_auth=header_auth))
-        if relays and slot in ('east', 'ca', 'tw'):
-            names.append(base + '-W')
-            nodes.append(ur_node(names[-1], p, west=True, header_auth=header_auth))
-        items.append(dict(names=names, slot=slot, ip=last.get('ip'), qualified=qualified,
-                          east=east, offline=offline, online=bool(last.get('ok')),
-                          retained=acct in LOCKED or acct in pinned, locked=acct in LOCKED,
-                          ca=slot == 'ca' and qualified and last.get('region') == 'California'
-                             and last['fraud'] <= 10,
-                          changes=stats['ip_changes'],
-                          fraud=last.get('fraud') if qualified else 101,
-                          dist=last.get('distance_km') if last.get('distance_km') is not None else 99999,
-                          latency=latency))
-
-    def speed_rank(x):
-        return x['latency'], x['changes'], x['fraud'], x['names'][0]
-
-    east = sorted((x for x in items if x['slot'] == 'east' and (x['east'] or x['retained'])),
-                  key=lambda x: (x['offline'], not x['online'], not x['locked'], not x['east'],
-                                 x['changes'], x['dist'], x['fraud']))
-    eligible = [x for x in east if not x['offline']]
-    manual = variants(eligible)
-    manual += ['美东自动热备', 'REJECT'] if eligible else ['REJECT', '美东自动热备']
-    manual += variants(x for x in east if x['offline'])
-    ca = sorted((x for x in items if x['ca']), key=speed_rank)
-    tw = sorted((x for x in items if x['slot'] == 'tw' and x['qualified']), key=speed_rank)
-    general = sorted((x for x in items if x['qualified']), key=speed_rank)
-    general_fast = [x for x in general if x['latency'] <= 1200] or general
-    general_non_hk = [x for x in general_fast if x['slot'] != 'hk'] or general_fast
-    ai_nodes = variants(ca) + variants(tw)
-    ai = (['AI自动选'] + ai_nodes) if ai_nodes else ['AI自动选']
-    groups = [
-        group('美东', manual),
-        group('美东自动热备', unique_variants(x for x in east if x['east']), 'fallback'),
-        group('AI', ai + ['REJECT']),
-        group('AI自动选', unique_variants(ca + tw), 'url-test'),
-        group('家宽', ['家宽自动'] + variants(items) + ['REJECT']),
-        group('家宽自动', unique_variants(general_non_hk), 'url-test'),
-    ]
-    if relays:
-        used = {x['name'] for x in nodes + groups} | {'前置中转', 'DIRECT', 'REJECT', 'GLOBAL', 'PASS'}
-        names = []
-        for relay in relays:
-            name = relay['name']
-            while name in used:
-                name = '中转-' + name
-            used.add(name)
-            names.append(name)
-            nodes.append(dict(relay, name=name))
-        groups.append(group('前置中转', names + ['DIRECT']))
-    return nodes, groups
+        items.append(_subscription_item(acct, slot, p, header_auth,
+                                        locked=acct in LOCKED, pinned=acct in pinned, order=order))
+    if not items:
+        return [], [group(PROXY_GROUP, ['REJECT'])]
+    chosen = _pick_subscription_item(items, prefer=USE_ACCOUNT)
+    node = ur_node(chosen['name'], chosen['proxy'], header_auth=header_auth)
+    return [node], [group(PROXY_GROUP, [chosen['name']])]
 
 
 def validate_profile(nodes, groups, rules, dns):
@@ -2697,38 +2673,23 @@ def friend_profile(shared_accounts, numbering=None):
                   if proxies_mem.get(a) and a not in state['redrawing']}
     if not active:
         raise LookupError('分享节点暂不可用')
-    nodes, names, used = [], [], set()
     multi = len(active) > 1
+    items = []
     for idx, acct in enumerate(shared_accounts, 1):
         p = active.get(acct)
         if not p or not p.get('server') or not p.get('port'):
             continue
-        rs = live_samples(acct, p)
-        if numbering is not None and len(rs) >= DOWN_STREAK and all(not r['ok'] for r in rs[:DOWN_STREAK]):
+        item = _subscription_item(
+            acct, slots.get(acct, 'general'), p, header_auth,
+            anonymous_idx=numbering[acct] if numbering else (idx if multi else 0), order=idx)
+        if numbering is not None and item['offline']:
             continue
-        last = rs[0] if rs and rs[0]['client_id'] == p.get('client_id') else {}
-        lastok = next((r for r in rs if r.get('ok')), None)
-        base = node_base_name(acct, slots.get(acct, 'general'), last, lastok,
-                              anonymous_idx=numbering[acct] if numbering else (idx if multi else 0))
-        name = base + '-D'
-        n = 2
-        while name in used:
-            name = f'{base} ({n})-D'
-            n += 1
-        used.add(name)
-        nodes.append(ur_node(name, p, west=False, header_auth=header_auth))
-        names.append(name)
-    if not names:
+        items.append(item)
+    if not items:
         raise LookupError('没有可用的授权代理')
-    if len(names) == 1:
-        groups = [group('AI', [names[0], 'REJECT'])]
-    else:
-        groups = [
-            group('AI', ['自动选最快'] + names + ['REJECT']),
-            group('自动选最快', names, 'url-test'),
-        ]
-    return nodes, groups
-
+    chosen = _pick_subscription_item(items)
+    node = ur_node(chosen['name'], chosen['proxy'], header_auth=header_auth)
+    return [node], [group(PROXY_GROUP, [chosen['name']])]
 
 def _direct_hosts():
     hosts = set()
@@ -2756,7 +2717,7 @@ def _direct_hosts():
 
 def clash_yaml(friend_account=None, *, block_udp=None, numbering=None):
     friend = friend_account is not None
-    default = 'AI' if friend else '家宽'
+    default = PROXY_GROUP
     if friend:
         shared = [friend_account] if isinstance(friend_account, str) else list(friend_account)
         if not shared:
@@ -2790,7 +2751,8 @@ def clash_yaml(friend_account=None, *, block_udp=None, numbering=None):
     rules.extend(f'PROCESS-NAME,{proc},DIRECT' for proc in DOMESTIC_DIRECT_PROCESSES)
     if not friend:
         for cr in get_custom_rules():
-            rules.append(f'DOMAIN-SUFFIX,{cr["domain"]},{cr["target"]}')
+            target = 'DIRECT' if cr['target'] == 'DIRECT' else PROXY_GROUP
+            rules.append(f'DOMAIN-SUFFIX,{cr["domain"]},{target}')
     rules.extend(f'DOMAIN-SUFFIX,{dom},DIRECT' for dom in DOMESTIC_DIRECT_DOMAINS)
     # Keep the console / monitoring host direct so a copied subscription works without manual rules.
     rules.extend(f'DOMAIN-SUFFIX,{host},DIRECT' for host in _direct_hosts())
@@ -2798,9 +2760,9 @@ def clash_yaml(friend_account=None, *, block_udp=None, numbering=None):
         block_udp = setting('block_udp', True)
     if block_udp:
         rules.extend(f'AND,((NETWORK,UDP),(DST-PORT,{port})),REJECT' for port in (3478, 19302, 443))
-    for target, domains in AI_DOMAINS.items():
+    for domains in AI_DOMAINS.values():
         for domain in domains:
-            rules.append(f'DOMAIN-SUFFIX,{domain},{"AI" if friend else target}')
+            rules.append(f'DOMAIN-SUFFIX,{domain},{PROXY_GROUP}')
     rules.extend(['GEOSITE,cn,DIRECT', 'GEOIP,CN,DIRECT,no-resolve', 'MATCH,' + default])
     validate_profile(nodes, groups, rules, dns)
 
@@ -3419,9 +3381,10 @@ class H(BaseHTTPRequestHandler):
                 cur = get_custom_rules()
                 if act == 'add':
                     dom = normalize_domain(body.get('domain'))
-                    tgt = body.get('target', 'AI')
+                    tgt = body.get('target', PROXY_GROUP)
                     if tgt not in CUSTOM_RULE_TARGETS:
                         raise ValueError('无效目标策略组')
+                    tgt = 'DIRECT' if tgt == 'DIRECT' else PROXY_GROUP
                     updated = [x for x in cur if x['domain'] != dom] + [{'domain': dom, 'target': tgt}]
                     if len(updated) > 100:
                         raise ValueError('自定义规则最多 100 条')

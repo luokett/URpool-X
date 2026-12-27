@@ -211,50 +211,32 @@ install() {
             self.assertNotIn('+.stun.*.*', c['dns']['fake-ip-filter'])
             self.assertEqual(c['dns']['enhanced-mode'], 'fake-ip')
             self.assertFalse(c['ipv6'] or c['dns']['ipv6'])
-            for a, slot in SLOTS.items():
-                copies = [p for p in proxies.values() if p['server'] == a + '.invalid']
-                self.assertEqual(len(copies), 2 if relay and slot != 'hk' else 1)
-                for p in copies:
-                    self.assertTrue(p['tls'] and not p['udp'] and not p['skip-cert-verify'])
-                    if p['name'].endswith('-W'):
-                        self.assertEqual(p['dialer-proxy'], '前置中转')
-                    else:
-                        self.assertTrue(p['name'].endswith('-D'))
-                        self.assertNotIn('dialer-proxy', p)
-            if relay:
-                self.assertEqual(proxies['TestRelay']['ws-opts']['headers']['Host'], 'ws.invalid')
-            for g in ('美东', '美东自动热备', 'AI', 'AI自动选', '家宽', '家宽自动'):
-                self.assertIn(g, groups)
-            for removed in ('加州测速', '加州直连', '香港 HK', '台湾 TW'):
+            self.assertEqual(len(proxies), 1)
+            self.assertEqual(list(groups), ['代理'])
+            node_name, node = next(iter(proxies.items()))
+            self.assertEqual(groups['代理']['type'], 'select')
+            self.assertEqual(groups['代理']['proxies'], [node_name])
+            self.assertTrue(node_name.endswith('-D'))
+            self.assertIn(MAIN, node_name)
+            self.assertIn('★', node_name)
+            self.assertTrue(node['tls'] and not node['udp'] and not node['skip-cert-verify'])
+            self.assertNotIn('dialer-proxy', node)
+            self.assertNotIn('TestRelay', proxies)
+            for removed in ('美东', '美东自动热备', 'AI', 'AI自动选', '家宽', '家宽自动', '前置中转'):
                 self.assertNotIn(removed, groups)
-            self.assertEqual(groups['美东']['type'], 'select')
-            self.assertEqual(groups['AI']['type'], 'select')
-            self.assertEqual(groups['AI']['proxies'][0], 'AI自动选')
-            self.assertTrue(any('ca1' in p for p in groups['AI']['proxies']))
-            manual = groups['美东']['proxies']
-            self.assertIn(MAIN, manual[0])
-            self.assertIn('★', manual[0])
-            self.assertIn('美东自动热备', manual)
-            self.assertIn('REJECT', manual)
-            self.assertTrue(any('pinned-east' in p and '美东' in p for p in manual))
-            self.assertTrue(any('east2' in p and '美东VA·5分' in p for p in manual))
-            self.assertEqual(groups['美东自动热备']['type'], 'fallback')
-            self.assertTrue(any(MAIN in p for p in groups['美东自动热备']['proxies']))
-            speed = groups['AI自动选']
-            self.assertEqual([speed[k] for k in ('type','interval','timeout','tolerance','lazy','expected-status')],
-                             ['url-test', 600, 5000, 100, True, 204])
-            self.assertTrue(any('ca1' in p for p in speed['proxies']))
-            self.assertFalse(any('hk' in p for p in groups['家宽自动']['proxies']))
             rules = c['rules']
             self.assertEqual(rules[0], 'GEOSITE,private,DIRECT')
             self.assertFalse(any(r.startswith('IP-CIDR,') and '/32,' in r for r in rules))
-            self.assertEqual(rules[-3:], ['GEOSITE,cn,DIRECT','GEOIP,CN,DIRECT,no-resolve','MATCH,家宽'])
+            self.assertEqual(rules[-3:], ['GEOSITE,cn,DIRECT','GEOIP,CN,DIRECT,no-resolve','MATCH,代理'])
             for port in (3478,19302,443):
                 self.assertIn(f'AND,((NETWORK,UDP),(DST-PORT,{port})),REJECT', rules)
-            for group, domains in (
-                ('AI','chatgpt.com openai.com oaistatic.com oaiusercontent.com sora.com gemini.google.com aistudio.google.com generativelanguage.googleapis.com accounts.google.com labs.google'),):
-                for host in domains.split():
-                    self.assertTrue(any(r.endswith(',' + host + ',' + group) for r in rules[:-3]))
+            for host in ('chatgpt.com','openai.com','oaistatic.com','oaiusercontent.com','sora.com',
+                         'gemini.google.com','aistudio.google.com','generativelanguage.googleapis.com',
+                         'accounts.google.com','labs.google'):
+                self.assertTrue(any(r.endswith(',' + host + ',代理') for r in rules[:-3]), host)
+            for r in rules:
+                target = r.removesuffix(',no-resolve').rsplit(',', 1)[-1]
+                self.assertIn(target, {'代理', 'DIRECT', 'REJECT'})
 
     def test_empty_and_untrusted_pools(self):
         self.seed()
@@ -266,8 +248,13 @@ install() {
         for empty in (False, True):
             if empty:
                 app.proxies_mem.clear()
-            _, _, groups = self.config(app.clash_yaml())
-            self.assertEqual(groups['美东自动热备']['proxies'], ['REJECT'])
+            _, proxies, groups = self.config(app.clash_yaml())
+            if empty:
+                self.assertEqual(proxies, {})
+                self.assertEqual(groups['代理']['proxies'], ['REJECT'])
+            else:
+                self.assertEqual(len(proxies), 1)
+                self.assertEqual(groups['代理']['proxies'], [next(iter(proxies))])
 
     def test_token_isolation_rotation_and_reassignment(self):
         self.seed()
@@ -279,7 +266,7 @@ install() {
         self.assertIn('/urnode/s/', info['url'])
         personal = urlsplit(info['url']).path
         self.assertEqual(self.request(personal)[1], app.clash_yaml())
-        self.assertIn('TestRelay', self.request(personal)[1])
+        self.assertNotIn('TestRelay', self.request(personal)[1])
         self.admin('api/friend-sub', {'account':'ca1'})
         self.assertEqual(self.admin('api/friend-sub')['account'], 'ca1')
         friend = urlsplit(self.admin('api/subscription-info')['friend_url']).path
@@ -304,8 +291,8 @@ install() {
             self.assertNotIn(secret, raw)
         _, proxies, groups = self.config(raw)
         self.assertEqual([p['server'] for p in proxies.values()], ['ca1.invalid'])
-        self.assertEqual(list(groups), ['AI'])
-        self.assertEqual(groups['AI']['proxies'], [next(iter(proxies)), 'REJECT'])
+        self.assertEqual(list(groups), ['代理'])
+        self.assertEqual(groups['代理']['proxies'], [next(iter(proxies))])
         app.proxies_mem.pop('ca1')
         self.assertNotEqual(self.request(friend)[0], 200)
         self.admin('api/friend-sub', {'account':'ca2'})
@@ -337,13 +324,16 @@ install() {
         for secret in ('TestRelay', 'fake-uuid', '前置中转', 'dialer-proxy', MAIN, 'pinned-east', 'east2', 'hongkong'):
             self.assertNotIn(secret, raw)
         _, proxies, groups = self.config(raw)
-        self.assertEqual([p['server'] for p in proxies.values()], ['ca1.invalid', 'ca2.invalid', 'taiwan.invalid'])
+        self.assertEqual([p['server'] for p in proxies.values()], ['ca1.invalid'])
         self.assertIn('加州·5分 #1-D', proxies)
-        self.assertIn('加州·5分 #2-D', proxies)
-        self.assertIn('台湾·5分 #3-D', proxies)
-        self.assertEqual(list(groups), ['AI', '自动选最快'])
-        self.assertEqual(groups['AI']['proxies'][0], '自动选最快')
-        self.assertEqual(groups['自动选最快']['type'], 'url-test')
+        self.assertEqual(list(groups), ['代理'])
+        self.assertEqual(groups['代理']['proxies'], ['加州·5分 #1-D'])
+        for _ in range(app.DOWN_STREAK):
+            self.record('ca1', ok=0, ip=None, qualified=0)
+        _, raw2 = self.request(friend)
+        _, proxies2, groups2 = self.config(raw2)
+        self.assertEqual([p['server'] for p in proxies2.values()], ['ca2.invalid'])
+        self.assertEqual(groups2['代理']['proxies'], ['加州·5分 #2-D'])
 
     def test_stats_and_state(self):
         self.record('ca1', client_id='old')
@@ -557,10 +547,11 @@ install() {
         self.assertEqual((card['warm_ms'],card['cold_ms']),(390,1290))
         self.assertGreater(card['ai_score'],stats['ai_score'])
         self.record('ca1',warm_ms=950,latency=5)
-        _,_,groups = self.config(app.clash_yaml())
-        self.assertIn('ca2', groups['AI']['proxies'][1])
-        for name in ('AI自动选','家宽自动'):
-            self.assertIn('ca2', groups[name]['proxies'][0])
+        _,proxies,groups = self.config(app.clash_yaml())
+        self.assertEqual(len(proxies), 1)
+        self.assertIn('ca2', next(iter(proxies)))
+        self.assertEqual(list(groups), ['代理'])
+        self.assertEqual(groups['代理']['proxies'], [next(iter(proxies))])
 
     def test_exact_browser_verification(self):
         ip, changed = '192.0.2.7', '192.0.2.70'
@@ -569,7 +560,7 @@ install() {
             return dict(ip=addr, _source='proxycheck',country='United States',region='Virginia',
                         timezone='America/New_York',latitude=39,longitude=-77,proxycheck_risk=53)
         def fallback_pool():
-            return self.config(app.clash_yaml())[2]['美东自动热备']['proxies']
+            return self.config(app.clash_yaml())[2]['代理']['proxies']
         with patch.object(app,'refresh_proxy',return_value=app.proxies_mem['pinned-east']), \
              patch.object(app,'ip_only',return_value=(ip,1800)) as read_ip, \
              patch.object(app,'purity_lookup',return_value=(None,None,'challenge',True)) as pure, \
@@ -585,17 +576,21 @@ install() {
                 self.assertEqual((rec['score_source'],rec['fraud']),('ippure_manual',8))
                 self.assertTrue(rec['qualified'] and rec['cf_challenge'] and app.strict_east(rec))
                 self.assertIn('pinned-east',fallback_pool()[0])
+                self.assertIn('8分',fallback_pool()[0])
             card = next(x for x in self.admin('api/state')['nodes'] if x['account']=='pinned-east')
             self.assertEqual((card['status'],card['exit']['fraudScore']),('ok',8))
             read_ip.return_value = (changed,200)
             self.assertEqual(app.probe_account('pinned-east')['score_source'],'proxycheck')
-            self.assertEqual(fallback_pool(),['REJECT'])
+            self.assertIn('待验',fallback_pool()[0])
+            self.assertNotIn('8分',fallback_pool()[0])
             read_ip.return_value = (ip,230)
             self.assertTrue(app.probe_account('pinned-east')['qualified'])
             self.assertEqual(app.east_count(),1)
+            self.assertIn('8分',fallback_pool()[0])
             self.admin('api/verify-ip', {'ip':ip,'delete':True})
             self.assertEqual(app.east_count(),0)
-            self.assertEqual(fallback_pool(),['REJECT'])
+            self.assertIn('待验',fallback_pool()[0])
+            self.assertNotIn('8分',fallback_pool()[0])
             self.assertFalse(app.probe_account('pinned-east')['east_ready'])
             self.admin('api/verify-ip',body)
             fallback.side_effect = None
@@ -625,6 +620,7 @@ install() {
         with patch.object(app,'api',return_value={'clients':[client]}):
             self.assertEqual(app.refresh_proxy('ca1')['auth_token'], token)
         self.seed()
+        self.replace(app, USE_ACCOUNT='ca1')
         self.admin('api/friend-sub',{'account':'ca1'})
         app.save_relays([app.parse_relay_uri(RELAY)])
         for mode in (False,True,False):
@@ -635,6 +631,7 @@ install() {
             self.assertNotIn(token,json.dumps(state))
             for raw in (app.clash_yaml(),app.clash_yaml('ca1')):
                 _,proxies,_ = self.config(raw)
+                self.assertEqual(len(proxies), 1)
                 nodes = [p for p in proxies.values() if p['server'].endswith('edge.invalid')]
                 self.assertTrue(nodes)
                 for p in nodes:
@@ -644,7 +641,6 @@ install() {
                     else:
                         self.assertEqual(p['server'],token+'.edge.invalid')
                         self.assertNotIn('headers',p)
-                self.assertNotIn('headers',proxies.get('UR-ca2-D',{}))
         with app.db() as db:
             self.assertNotIn(token,'\n'.join(db.iterdump()))
 
@@ -653,12 +649,12 @@ install() {
         for acct in (MAIN,'pinned-east'):
             for _ in range(app.DOWN_STREAK):
                 self.record(acct,ok=0,ip=None,qualified=0,east_ready=0)
-        _,_,groups = self.config(app.clash_yaml())
-        manual = groups['美东']['proxies']
-        self.assertIn('east2',manual[0])
-        for acct in (MAIN,'pinned-east'):
-            self.assertTrue(any(acct in n and '[离线]' in n for n in manual))
-        self.assertTrue(any('east2' in p for p in groups['美东自动热备']['proxies']))
+        _,proxies,groups = self.config(app.clash_yaml())
+        self.assertEqual(len(proxies), 1)
+        self.assertIn('east2', next(iter(proxies)))
+        self.assertEqual(list(groups), ['代理'])
+        self.assertEqual(groups['代理']['proxies'], [next(iter(proxies))])
+        self.assertNotIn('[离线]', app.clash_yaml())
 
     def test_redraw_and_settings_validation(self):
         self.seed()
@@ -679,7 +675,7 @@ install() {
     def test_current_instance_and_late_discovery(self):
         self.seed()
         self.record('ca1', client_id='other', latency=10, warm_ms=10)
-        self.assertNotIn('ca1',str(self.config(app.clash_yaml())[2]['AI自动选']))
+        self.assertNotIn('ca1',str(self.config(app.clash_yaml())[2]['代理']))
         locs = [dict(country_code='us',region='Virginia',location_type='city',name=str(i),
                      location_id=str(i),provider_count=1) for i in range(27)]
         def check(city_id, level, speeds):
@@ -698,9 +694,14 @@ install() {
         relays = [dict(app.parse_relay_uri(RELAY),name=n)
                   for n in ('美东', 'DIRECT', 'UR-ca2-D', 'REJECT', '美东')]
         app.save_relays(relays)
-        _,_,groups = self.config(app.clash_yaml())
-        self.assertEqual(len(groups['前置中转']['proxies']),6)
-        self.assertEqual(groups['前置中转']['proxies'].count('DIRECT'),1)
+        _,proxies,groups = self.config(app.clash_yaml())
+        self.assertEqual(len(proxies), 1)
+        self.assertEqual(list(groups), ['代理'])
+        self.assertEqual(groups['代理']['proxies'], [next(iter(proxies))])
+        raw = app.clash_yaml()
+        self.assertNotIn('前置中转', raw)
+        self.assertNotIn('TestRelay', raw)
+        self.assertNotIn('UR-ca2-D', raw)
 
     def test_clean_mounts_and_cookie(self):
         for prefix in ('','/urnode'):
@@ -964,8 +965,10 @@ install() {
         code,raw=self.request(path)
         self.assertEqual(code,200)
         c,proxies,groups=self.config(raw)
-        self.assertEqual(len(proxies),2)
-        self.assertIn('自动选最快',groups)
+        self.assertEqual(len(proxies),1)
+        self.assertEqual(list(groups),['代理'])
+        self.assertEqual(groups['代理']['proxies'],[next(iter(proxies))])
+        self.assertNotIn('自动选最快',groups)
         self.assertNotIn('dialer-proxy',raw)
         self.assertNotIn('TestRelay',raw)
         self.assertNotIn('DST-PORT,3478',raw)
@@ -1063,8 +1066,9 @@ install() {
         st, state = self.request('/api/state', cookie=admin)
         self.assertEqual(st, 200)
         self.assertEqual([r['domain'] for r in state['rules']['custom_rules']], ['site.invalid', 'docs.invalid'])
+        self.assertEqual([r['target'] for r in state['rules']['custom_rules']], ['代理', 'DIRECT'])
         yaml_raw = app.clash_yaml()
-        self.assertIn('DOMAIN-SUFFIX,site.invalid,AI', yaml_raw)
+        self.assertIn('DOMAIN-SUFFIX,site.invalid,代理', yaml_raw)
         self.assertIn('DOMAIN-SUFFIX,docs.invalid,DIRECT', yaml_raw)
         self.assertNotIn('site.invalid', app.clash_yaml(['ca1']))
         self.assertEqual(self.request('/api/custom-rules', {'action': 'delete', 'domain': 'site.invalid'}, admin)[0], 200)
