@@ -2748,6 +2748,10 @@ def clash_yaml(friend_account=None, *, block_udp=None, numbering=None):
         'nameserver': [f'https://{ip}/dns-query#{default}' for ip in ('1.1.1.1', '8.8.8.8')],
     }
     rules = ['GEOSITE,private,DIRECT']
+    for dom in ('meta.com', 'meta.ai', 'facebook.com', 'fb.com', 'fbcdn.net', 'fbsbx.com',
+                'facebook.net', 'instagram.com', 'cdninstagram.com', 'whatsapp.com',
+                'whatsapp.net', 'messenger.com', 'threads.net', 'muse.ai'):
+        rules.append(f'DOMAIN-SUFFIX,{dom},{PROXY_GROUP}')
     rules.extend(f'PROCESS-NAME,{proc},DIRECT' for proc in DOMESTIC_DIRECT_PROCESSES)
     if not friend:
         for cr in get_custom_rules():

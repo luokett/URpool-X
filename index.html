@@ -840,7 +840,7 @@ function overview(d) {
   const total = nodes.length, up = nodes.filter(x => x.online).length, ref = d.reference || {};
   const deadPinned = nodes.filter(x => !x.online && (x.pinned || x.locked));
   const deadFree = nodes.filter(x => (!x.online || !x.qualified) && !x.pinned && !x.locked && !x.redraw_progress);
-  const stats = [['美东', d.east_count ?? 0, '个'], ['加州池', d.california_count ?? 0, '个'], ['全网在线率', total ? Math.round(100 * up / total) + '%' : '—', up + '/' + total], ['前置加速', (d.relay || {}).configured ? '已开启' : '未配置', (d.relay || {}).configured ? '仅 -W' : ''], ['下次巡检', '—', '']];
+  const stats = [['美东', d.east_count ?? 0, '个'], ['加州池', d.california_count ?? 0, '个'], ['全网在线率', total ? Math.round(100 * up / total) + '%' : '—', up + '/' + total], ['下次巡检', '—', '']];
   let warnHtml = '';
   if (deadPinned.length) warnHtml = `<div class="banner warn">${I.warn}<span class="grow">有 ${deadPinned.length} 个钉住/锁定节点当前离线（${deadPinned.map(x => esc(x.account)).join('、')}），受保护不会自动换线。可点击卡片「取消钉住」或「重抽」。</span></div>`;
   const probeBusy = !!d.probe_running || isPending('probe-all');
@@ -865,7 +865,7 @@ function overview(d) {
   </div>
   <div class="kpis">${stats.map(([k, v, unit], i) => `<div><small>${k}</small><b class="${i === 2 ? 'g' : ''}" ${i === 4 ? 'id="cd"' : ''}>${esc(v)}</b> <em>${esc(unit)}</em></div>`).join('')}</div>
   <div class="baseline"><span><b>★ 美东目标点</b> <span class="mono">${esc(ref.city || '')} · ${esc(ref.timezone || '')}</span></span>
-  <span class="tools"><button class="btn sm ${probeBusy ? 'loading' : ''}" data-act="probe-all" ${probeBusy ? 'disabled' : ''} aria-busy="${probeBusy ? 'true' : 'false'}">${I.bolt}${probeBusy ? '测速中…' : '立即实测'}</button>${deadFree.length ? `<button class="btn sm ${isPending('redraw-batch') ? 'loading' : ''}" data-act="redraw-batch" ${isPending('redraw-batch') ? 'disabled' : ''} aria-busy="${isPending('redraw-batch') ? 'true' : 'false'}">${I.shuffle}一键重抽异常(${deadFree.length})</button>` : ''}<button class="btn sm" data-act="relay">${I.shuffle}前置加速</button><button class="btn sm pri" data-act="add">${icon('plus', 14)}接入新号</button></span></div>${warnHtml}
+  <span class="tools"><button class="btn sm ${probeBusy ? 'loading' : ''}" data-act="probe-all" ${probeBusy ? 'disabled' : ''} aria-busy="${probeBusy ? 'true' : 'false'}">${I.bolt}${probeBusy ? '测速中…' : '立即实测'}</button>${deadFree.length ? `<button class="btn sm ${isPending('redraw-batch') ? 'loading' : ''}" data-act="redraw-batch" ${isPending('redraw-batch') ? 'disabled' : ''} aria-busy="${isPending('redraw-batch') ? 'true' : 'false'}">${I.shuffle}一键重抽异常(${deadFree.length})</button>` : ''}<button class="btn sm pri" data-act="add">${icon('plus', 14)}接入新号</button></span></div>${warnHtml}
   <div class="toolbar">${pills(filters, 'filter', S.filter)}
     <div class="tools"><label class="search">${icon('search', 15)}<input id="query" type="search" aria-label="搜索节点" placeholder="账号、IP、城市" value="${esc(S.query)}"></label>
     <select id="sort" aria-label="排序">${[['group', '默认分组'], ['score', 'AI 评分'], ['warm', '热延迟 P50'], ['fraud', '纯净度']].map(([k, v]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
@@ -1020,7 +1020,6 @@ function settingsView() {
     <div class="line"><div>管理员登录口令<small>支持用用户名 <span class="mono">admin</span> 或留空登录，改密后其他管理员会话会退出。</small></div><button class="btn" data-act="password">修改口令</button></div>
     <div class="line"><div>重置本人订阅地址<small>怀疑链接泄露时可立即轮换旧链接，客户端需重新导入新链接。</small></div><button class="btn dan ${isPending('sub-reset') ? 'loading' : ''}" data-act="sub-reset" ${isPending('sub-reset') ? 'disabled' : ''}>${isPending('sub-reset') ? '重置中…' : '重置本人订阅'}</button></div>
     <div class="line"><div>Komari 监控面板<small>可选：填写你自己的 Komari 地址，仅做健康检查展示。</small></div><div class="acts"><input id="komariUrl" value="${esc(komari.url || '')}" placeholder="https://status.example.com" style="min-width:220px"><button class="btn ${isPending('komari') ? 'loading' : ''}" data-act="komari-save" ${isPending('komari') ? 'disabled' : ''}>${isPending('komari') ? '保存中…' : '保存'}</button></div></div>
-    <div class="line"><div>前置加速<small>${(S.data && S.data.relay && S.data.relay.configured) ? '已配置 ' + (S.data.relay.nodes || []).length + ' 个中转节点' : '未配置前置中转'}</small></div><button class="btn" data-act="relay">配置中转</button></div>
   </section>`;
 }
 function serverForm(s) {
@@ -1101,7 +1100,7 @@ function renderSheet() {
     <label class="fld"><span>邮箱（可选）</span><input id="aEmail" maxlength="120"></label>
     <div class="login-error">${esc(S.add.msg || '')}</div>
     <div class="acts"><button class="btn pri ${isPending('add') ? 'loading' : ''}" data-act="add-submit" ${isPending('add') ? 'disabled' : ''}>${isPending('add') ? '接入中…' : '接入账号'}</button></div>`;
-  else if (kind === 'relay') box.innerHTML = `<div class="hint">支持 vless://、trojan://、socks5:// 分享链接；保存后刷新订阅生效。</div><label class="fld"><span>中转链接</span><textarea id="relayUri" rows="4" placeholder="vless://...">${esc(S.relay.uri || '')}</textarea></label><div class="login-error">${esc(S.relay.msg || '')}</div><div class="acts"><button class="btn pri ${isPending('relay') ? 'loading' : ''}" data-act="relay-save" ${isPending('relay') ? 'disabled' : ''}>${isPending('relay') ? '保存中…' : '保存中转'}</button><button class="btn dan ${isPending('relay') ? 'loading' : ''}" data-act="relay-clear" ${isPending('relay') ? 'disabled' : ''}>清除中转</button></div>`;
+  else if (kind === 'relay') box.innerHTML = `<div class="hint">单节点订阅不展开中转节点；此配置仅保留兼容。</div><label class="fld"><span>中转链接</span><textarea id="relayUri" rows="4" placeholder="vless://...">${esc(S.relay.uri || '')}</textarea></label><div class="login-error">${esc(S.relay.msg || '')}</div><div class="acts"><button class="btn pri ${isPending('relay') ? 'loading' : ''}" data-act="relay-save" ${isPending('relay') ? 'disabled' : ''}>${isPending('relay') ? '保存中…' : '保存中转'}</button><button class="btn dan ${isPending('relay') ? 'loading' : ''}" data-act="relay-clear" ${isPending('relay') ? 'disabled' : ''}>清除中转</button></div>`;
   else if (kind === 'password') box.innerHTML = `<label class="fld"><span>新管理员口令</span><input id="newPass" type="password" maxlength="256" placeholder="至少 8 位"></label><div class="acts"><button class="btn pri ${isPending('password') ? 'loading' : ''}" data-act="password-submit" ${isPending('password') ? 'disabled' : ''}>${isPending('password') ? '保存中…' : '保存新口令'}</button></div>`;
   else if (kind === 'qr') box.innerHTML = `<div class="qr" id="qrBox"></div><div class="codebox" style="margin-top:10px">${esc(S.qr.url || '')}</div><div class="acts" style="margin-top:10px"><button class="btn" data-act="copy" data-v="${esc(S.qr.url || '')}">复制链接</button></div>`;
   else if (kind === 'server') box.innerHTML = serverForm(S.srvEdit || {});
